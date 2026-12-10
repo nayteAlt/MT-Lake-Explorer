@@ -42,6 +42,8 @@ input[type=text],input[type=number],input[type=search]{width:100%;font:16px Barl
 input:focus-visible,button:focus-visible,th:focus-visible,tr:focus-visible{outline:3px solid var(--hot);outline-offset:1px}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
 .pair span{color:var(--mute)}
+input.ro{background:transparent;border-style:dashed;color:var(--mute);cursor:default;pointer-events:none;-moz-appearance:textfield}
+input.ro::-webkit-inner-spin-button,input.ro::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .regions{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font:600 15px Barlow,sans-serif;min-height:40px;min-width:44px;padding:6px 12px;border-radius:20px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .chip[aria-pressed=true]{background:var(--field);border-color:var(--field);color:#fff}
@@ -144,9 +146,9 @@ dialog::backdrop{background:rgba(5,20,32,.55)}
       <div class="dual"><input type="range" id="eLo" aria-label="Minimum elevation"><input type="range" id="eHi" aria-label="Maximum elevation"></div>
     </div>
     <div>
-      <span class="lab">Latitude / longitude box</span>
-      <div class="pair"><input type="number" id="bS" step="0.01" placeholder="South lat" aria-label="South latitude"><span>–</span><input type="number" id="bN" step="0.01" placeholder="North lat" aria-label="North latitude"></div>
-      <div class="pair" style="margin-top:6px"><input type="number" id="bW" step="0.01" placeholder="West long" aria-label="West longitude"><span>–</span><input type="number" id="bE" step="0.01" placeholder="East long" aria-label="East longitude"></div>
+      <span class="lab">Map area (use Draw area on the map)</span>
+      <div class="pair"><input type="number" id="bS" class="ro" readonly tabindex="-1" placeholder="South lat" aria-label="South latitude of the drawn area"><span>–</span><input type="number" id="bN" class="ro" readonly tabindex="-1" placeholder="North lat" aria-label="North latitude of the drawn area"></div>
+      <div class="pair" style="margin-top:6px"><input type="number" id="bW" class="ro" readonly tabindex="-1" placeholder="West long" aria-label="West longitude of the drawn area"><span>–</span><input type="number" id="bE" class="ro" readonly tabindex="-1" placeholder="East long" aria-label="East longitude of the drawn area"></div>
     </div>
     <div>
       <label class="check"><input type="checkbox" id="hasFish"> Has fish species listed</label>
@@ -252,7 +254,7 @@ const BINS = 40; let binCounts = [];
 function hist(f) {
   const w = (eMax - eMin) / BINS;
   $('hist').innerHTML = binCounts.map((c, i) => { const lo = eMin + i * w, on = lo + w > f.eLo && lo < f.eHi;
-    return `<i class="${on ? 'on' : ''}" style="height:${Math.max(2, Math.sqrt(c / Math.max(...binCounts)) * 100)}%"></i>`; }).join('');
+    return `<i class="${on ? 'on' : ''}" style="height:${(i + 1) / binCounts.length * 100}%"></i>`; }).join('');   // an even ramp: low to high elevation
 }
 
 /* ---------- table ---------- */
@@ -517,12 +519,14 @@ function endDrag(e) {
     const w = proj.lon(Math.min(d.x0, d.x1)), east = proj.lon(Math.max(d.x0, d.x1));
     const n = proj.lat(Math.min(d.y0, d.y1)), s = proj.lat(Math.max(d.y0, d.y1));
     $('bW').value = w.toFixed(3); $('bE').value = east.toFixed(3); $('bN').value = n.toFixed(3); $('bS').value = s.toFixed(3);
+    setDrawMode(false);   // one area per press of Draw area, so the next drag pans the map again
     apply();
   } else { const l = nearest(d.x0, d.y0); if (l) openFromMap(l); else draw(); }
 }
 cv.addEventListener('pointerup', endDrag);
 cv.addEventListener('pointercancel', e => { touches.delete(e.pointerId); pinch = null; drag = null; pan = null; cv.classList.remove('panning'); draw(); });
-$('drawBtn').onclick = () => { drawMode = !drawMode; $('drawBtn').setAttribute('aria-pressed', drawMode); cv.classList.toggle('drawing', drawMode); };
+function setDrawMode(on) { drawMode = on; $('drawBtn').setAttribute('aria-pressed', on); cv.classList.toggle('drawing', on); }
+$('drawBtn').onclick = () => setDrawMode(!drawMode);
 $('clearArea').onclick = () => { ['bS', 'bN', 'bW', 'bE'].forEach(id => $(id).value = ''); apply(); };
 $('zoomBtn').onclick = () => { if (!box) return; const px = (box.e - box.w) * .08, py = (box.n - box.s) * .08;
   setView({w: box.w - px, e: box.e + px, s: box.s - py, n: box.n + py}); };
