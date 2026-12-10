@@ -11,21 +11,21 @@
 /* VOICE work: a field atlas, dense and exact, nothing decorative
    IDEA the state highway / fishing-access map: deep lake-blue state shape, white dots, hunter-orange marks for what you selected
    PICTURE Montana drawn from its border, every lake a dot sized by acres; drag a box to filter by lat/long
-   COLOUR white ground, glacier blue #0b3a5c map field, lake cyan #5fd3e6, hunter orange #ff6a13 for selection
+   COLOUR white ground, glacier blue #0b3a5c map field, lake cyan #5fd3e6, sunset orange #f28a3c for selection
    TYPE Barlow (highway-sign lettering) 800 for titles, Barlow + Semi Condensed for data
    LAYOUT laptop: title row, map 3/5 + filters 2/5, then full-width table; phone: title, map, filters, table */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1620);--ink:light-dark(#0c1a24,#e6eef3);--mute:light-dark(#566673,#93a6b4);--line:light-dark(#d9e1e7,#22364a);--panel:light-dark(#f3f6f8,#102232);--field:#0b3a5c;--field2:#0e4870;--lake:#5fd3e6;--hot:#ff6a13;--fade:light-dark(#e8eef2,#16293a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1620);--ink:light-dark(#0c1a24,#e6eef3);--mute:light-dark(#566673,#93a6b4);--line:light-dark(#d9e1e7,#22364a);--panel:light-dark(#f3f6f8,#102232);--field:#0b3a5c;--field2:#0e4870;--lake:#5fd3e6;--hot:#f28a3c;--hotText:light-dark(#a5500f,#f7a466);--fade:light-dark(#e8eef2,#16293a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1320px;margin:0 auto;padding:20px max(3vw,16px) 48px}
-header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;margin-bottom:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;margin-bottom:16px;padding-bottom:10px;border-bottom:4px solid var(--hot)}
 h1{font-weight:800;font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0}
 .count{font:600 18px "Barlow Semi Condensed",Barlow,sans-serif;color:var(--mute)}
-.count b{color:var(--ink);font-size:26px;font-variant-numeric:tabular-nums}
+.count b{color:var(--hotText);font-size:26px;font-variant-numeric:tabular-nums}
 .top{display:grid;gap:16px}
-.mapbox{background:var(--field);border-radius:10px;padding:10px;position:relative}
+.mapbox{background:var(--field);border-radius:10px;padding:10px;position:relative;border-bottom:4px solid var(--hot)}
 #map{display:block;width:100%;height:clamp(240px,56vw,560px);touch-action:none;cursor:grab;border-radius:6px}
 #map.panning{cursor:grabbing}
 #map.drawing{touch-action:none;cursor:crosshair}
@@ -36,8 +36,9 @@ h1{font-weight:800;font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacin
 .maptools .hint{margin-right:auto}
 .tip{position:absolute;pointer-events:none;background:#fff;color:#0c1a24;border-radius:6px;padding:6px 9px;font-size:14px;line-height:1.3;box-shadow:0 2px 8px rgba(0,0,0,.3);display:none;max-width:240px;z-index:2}
 .tip b{display:block}
-.filters{background:var(--panel);border-radius:10px;padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px 20px;align-items:start}
+.filters{background:var(--panel);border-radius:10px;padding:16px;border-bottom:4px solid var(--hot);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px 20px;align-items:start}
 label,.lab{display:block;font:600 14px "Barlow Semi Condensed",Barlow,sans-serif;color:var(--mute);margin-bottom:4px}
+.lab::before,label[for]::before{content:"";display:inline-block;width:8px;height:8px;background:var(--hot);border-radius:2px;margin-right:6px;vertical-align:1px}
 input[type=text],input[type=number],input[type=search]{width:100%;font:16px Barlow,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:44px}
 input:focus-visible,button:focus-visible,th:focus-visible,tr:focus-visible{outline:3px solid var(--hot);outline-offset:1px}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
@@ -46,36 +47,39 @@ input.ro{background:transparent;border-style:dashed;color:var(--mute);cursor:def
 input.ro::-webkit-inner-spin-button,input.ro::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .regions{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font:600 15px Barlow,sans-serif;min-height:40px;min-width:44px;padding:6px 12px;border-radius:20px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-.chip[aria-pressed=true]{background:var(--field);border-color:var(--field);color:#fff}
+.chip[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#0c1a24}
+.chip:hover{border-color:var(--hot)}
 button{font:600 15px Barlow,sans-serif;min-height:40px;padding:6px 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .maptools button{background:var(--field2);color:#fff;border-color:#2c6a94}
-.maptools button[aria-pressed=true]{background:var(--hot);border-color:var(--hot)}
-.hist{display:flex;align-items:flex-end;gap:1px;height:44px;margin-bottom:2px}
-.hist i{flex:1;background:var(--fade);border-radius:1px 1px 0 0}
-.hist i.on{background:var(--field2)}
+.maptools button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#0c1a24}
+.maptools button:not(:disabled):hover{border-color:var(--hot)}
+#resetAll{border-color:var(--hot);color:var(--hotText)}
+#resetAll:hover{background:var(--hot);color:#0c1a24}
 .dual{position:relative;height:28px}
 .dual input{position:absolute;inset:0;width:100%;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none;height:28px}
 .dual input::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--hot);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--hot);cursor:pointer}
 .dual input::-moz-range-thumb{pointer-events:auto;width:16px;height:16px;border-radius:50%;background:var(--hot);border:3px solid var(--bg);cursor:pointer}
+.check input{accent-color:var(--hot)}
 .dual::before{content:"";position:absolute;left:0;right:0;top:12px;height:4px;background:var(--line);border-radius:2px}
 .check{display:flex;gap:8px;align-items:center;font-size:16px;color:var(--ink);font-weight:500;min-height:32px}
 .check input{width:20px;height:20px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .results{margin-top:24px}
 .bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:8px}
-.bar h2{font:800 24px/1.1 Barlow,sans-serif;margin:0}
-.scroll{overflow-x:auto;border-top:2px solid var(--ink)}
+.bar h2{font:800 24px/1.1 Barlow,sans-serif;margin:0;padding-left:10px;border-left:5px solid var(--hot)}
+.scroll{overflow-x:auto;border-top:3px solid var(--hot)}
 /* the lake list scrolls inside its own box that fits the screen, separate from the page and the map */
 .listbox{height:calc(100dvh - 150px);min-height:280px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .listbox thead th{position:sticky;top:0;background:var(--bg);z-index:1;box-shadow:inset 0 -1px 0 var(--line)}
 table{border-collapse:collapse;width:100%;font:15px/1.35 "Barlow Semi Condensed",Barlow,sans-serif}
 th{text-align:left;font-weight:700;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+th[aria-sort=ascending],th[aria-sort=descending]{color:var(--hotText)}
 th[aria-sort=ascending]::after{content:" ▲";font-size:11px}
 th[aria-sort=descending]::after{content:" ▼";font-size:11px}
 td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tbody tr{cursor:pointer}
-tbody tr:hover{background:var(--panel)}
+tbody tr:hover{background:var(--panel);box-shadow:inset 4px 0 0 var(--hot)}
 td.name{font-weight:600;font-family:Barlow,sans-serif}
 td.alias{color:var(--mute);font-size:14px}
 td.sp{color:var(--mute);max-width:360px}
@@ -83,17 +87,18 @@ td.sp{color:var(--mute);max-width:360px}
 .note{color:var(--mute);font-size:14px;margin-top:20px}
 dialog{border:0;padding:0;border-radius:12px;width:min(880px,calc(100vw - 24px));max-height:calc(100% - 24px);background:var(--bg);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(5,20,32,.55)}
-.dhead{background:var(--field);color:#fff;padding:18px 20px;display:flex;gap:12px;justify-content:space-between;align-items:flex-start;position:sticky;top:0}
+.dhead{background:var(--field);color:#fff;padding:18px 20px;border-bottom:4px solid var(--hot);display:flex;gap:12px;justify-content:space-between;align-items:flex-start;position:sticky;top:0}
 .dhead h3{font:800 30px/1.05 Barlow,sans-serif;margin:0;letter-spacing:-.01em}
 .dhead .sub{color:#bfe0ef;font-size:15px;margin-top:4px}
-.dhead button{background:transparent;color:#fff;border-color:#4a7fa3;flex:none}
+.dhead button{background:transparent;color:#fff;border-color:var(--hot);flex:none}
+.dhead button:hover{background:var(--hot);color:#0c1a24}
 .dbody{padding:16px 20px 24px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-bottom:18px}
-.facts div{border-top:2px solid var(--field2);padding-top:6px}
+.facts div{border-top:3px solid var(--hot);padding-top:6px}
 .facts small{display:block;color:var(--mute);font-size:13px;font-weight:600}
 .facts b{font:700 22px "Barlow Semi Condensed",Barlow,sans-serif;white-space:nowrap}
-.dbody h4{font:800 19px Barlow,sans-serif;margin:20px 0 6px}
-.dbody a{color:light-dark(#0b5d8f,#7cc8f0)}
+.dbody h4{font:800 19px Barlow,sans-serif;margin:20px 0 6px;padding-left:8px;border-left:4px solid var(--hot)}
+.dbody a{color:var(--hotText);font-weight:600}
 .sums{display:grid;gap:4px;margin:6px 0 10px}
 .sums div{display:grid;grid-template-columns:minmax(8em,14em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:15px}
 .sums i{display:block;height:12px;background:var(--lake);border-radius:2px}
@@ -142,14 +147,10 @@ dialog::backdrop{background:rgba(5,20,32,.55)}
     </div>
     <div>
       <span class="lab">Elevation (ft): <span id="eLab"></span></span>
-      <div class="hist" id="hist" aria-hidden="true"></div>
       <div class="dual"><input type="range" id="eLo" aria-label="Minimum elevation"><input type="range" id="eHi" aria-label="Maximum elevation"></div>
     </div>
-    <div>
-      <span class="lab">Map area (use Draw area on the map)</span>
-      <div class="pair"><input type="number" id="bS" class="ro" readonly tabindex="-1" placeholder="South lat" aria-label="South latitude of the drawn area"><span>–</span><input type="number" id="bN" class="ro" readonly tabindex="-1" placeholder="North lat" aria-label="North latitude of the drawn area"></div>
-      <div class="pair" style="margin-top:6px"><input type="number" id="bW" class="ro" readonly tabindex="-1" placeholder="West long" aria-label="West longitude of the drawn area"><span>–</span><input type="number" id="bE" class="ro" readonly tabindex="-1" placeholder="East long" aria-label="East longitude of the drawn area"></div>
-    </div>
+    <!-- the drawn map area's limits are kept here, not shown -->
+    <input type="hidden" id="bS"><input type="hidden" id="bN"><input type="hidden" id="bW"><input type="hidden" id="bE">
     <div>
       <label class="check"><input type="checkbox" id="hasFish"> Has fish species listed</label>
       <label class="check"><input type="checkbox" id="stocked"> Has stocking records</label>
@@ -186,7 +187,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const fmt = (v, d = 0) => v == null ? '' : Number(v).toLocaleString('en-US', {maximumFractionDigits: d, minimumFractionDigits: d});
 const MT = [[-105.058,48.999],[-111.576,48.997],[-116.049,49.001],[-116.049,47.977],[-116.038,47.971],[-116.03,47.973],[-116.019,47.963],[-116.007,47.951],[-116.007,47.943],[-115.998,47.938],[-115.993,47.926],[-115.985,47.923],[-115.982,47.916],[-115.967,47.913],[-115.968,47.899],[-115.954,47.895],[-115.938,47.881],[-115.919,47.854],[-115.909,47.853],[-115.901,47.843],[-115.882,47.85],[-115.871,47.835],[-115.852,47.828],[-115.845,47.815],[-115.849,47.81],[-115.847,47.785],[-115.837,47.775],[-115.831,47.755],[-115.825,47.752],[-115.797,47.757],[-115.781,47.743],[-115.784,47.73],[-115.777,47.72],[-115.753,47.717],[-115.723,47.695],[-115.728,47.682],[-115.727,47.673],[-115.737,47.654],[-115.73,47.642],[-115.708,47.635],[-115.694,47.624],[-115.692,47.617],[-115.699,47.612],[-115.698,47.607],[-115.688,47.595],[-115.705,47.585],[-115.706,47.578],[-115.721,47.576],[-115.724,47.571],[-115.741,47.563],[-115.756,47.548],[-115.742,47.538],[-115.698,47.531],[-115.695,47.528],[-115.711,47.523],[-115.711,47.517],[-115.699,47.502],[-115.69,47.501],[-115.686,47.485],[-115.668,47.489],[-115.661,47.478],[-115.629,47.48],[-115.638,47.463],[-115.647,47.457],[-115.716,47.453],[-115.747,47.442],[-115.759,47.423],[-115.721,47.426],[-115.712,47.415],[-115.692,47.415],[-115.675,47.409],[-115.678,47.402],[-115.657,47.401],[-115.643,47.377],[-115.617,47.383],[-115.578,47.367],[-115.575,47.356],[-115.551,47.35],[-115.55,47.334],[-115.539,47.329],[-115.541,47.325],[-115.528,47.309],[-115.528,47.299],[-115.491,47.289],[-115.482,47.281],[-115.466,47.288],[-115.456,47.278],[-115.426,47.28],[-115.412,47.264],[-115.385,47.268],[-115.359,47.26],[-115.34,47.263],[-115.32,47.257],[-115.318,47.252],[-115.324,47.245],[-115.316,47.233],[-115.299,47.225],[-115.291,47.211],[-115.301,47.188],[-115.262,47.181],[-115.256,47.175],[-115.255,47.164],[-115.245,47.151],[-115.222,47.149],[-115.213,47.142],[-115.199,47.14],[-115.186,47.129],[-115.172,47.107],[-115.144,47.102],[-115.14,47.08],[-115.131,47.069],[-115.123,47.066],[-115.106,47.048],[-115.087,47.046],[-115.08,47.028],[-115.072,47.026],[-115.069,47.015],[-115.073,47.013],[-115.065,47.0],[-115.068,46.995],[-115.05,46.981],[-115.049,46.97],[-115.031,46.972],[-115.029,46.976],[-115.001,46.972],[-114.986,46.95],[-114.965,46.938],[-114.959,46.934],[-114.961,46.93],[-114.925,46.919],[-114.922,46.913],[-114.929,46.91],[-114.937,46.897],[-114.931,46.877],[-114.948,46.86],[-114.929,46.855],[-114.924,46.848],[-114.929,46.835],[-114.921,46.827],[-114.898,46.822],[-114.895,46.802],[-114.887,46.809],[-114.866,46.815],[-114.857,46.802],[-114.837,46.792],[-114.829,46.783],[-114.808,46.782],[-114.799,46.776],[-114.787,46.783],[-114.784,46.769],[-114.765,46.758],[-114.768,46.748],[-114.765,46.745],[-114.77,46.735],[-114.783,46.726],[-114.782,46.719],[-114.788,46.713],[-114.782,46.707],[-114.769,46.705],[-114.767,46.697],[-114.749,46.699],[-114.74,46.712],[-114.713,46.715],[-114.699,46.74],[-114.689,46.736],[-114.665,46.739],[-114.648,46.732],[-114.645,46.723],[-114.621,46.707],[-114.624,46.691],[-114.641,46.679],[-114.643,46.673],[-114.633,46.672],[-114.64,46.666],[-114.636,46.66],[-114.615,46.655],[-114.612,46.648],[-114.615,46.64],[-114.606,46.636],[-114.583,46.633],[-114.571,46.643],[-114.563,46.641],[-114.542,46.65],[-114.524,46.641],[-114.501,46.641],[-114.487,46.633],[-114.467,46.632],[-114.453,46.642],[-114.454,46.649],[-114.425,46.661],[-114.412,46.657],[-114.41,46.662],[-114.384,46.663],[-114.358,46.671],[-114.353,46.664],[-114.333,46.661],[-114.322,46.649],[-114.322,46.626],[-114.328,46.62],[-114.323,46.611],[-114.333,46.597],[-114.344,46.59],[-114.33,46.576],[-114.348,46.551],[-114.344,46.541],[-114.349,46.53],[-114.343,46.518],[-114.358,46.505],[-114.376,46.502],[-114.384,46.505],[-114.403,46.499],[-114.401,46.478],[-114.379,46.46],[-114.384,46.447],[-114.368,46.437],[-114.383,46.432],[-114.385,46.411],[-114.409,46.401],[-114.422,46.387],[-114.41,46.361],[-114.414,46.336],[-114.422,46.33],[-114.433,46.306],[-114.425,46.288],[-114.441,46.274],[-114.465,46.273],[-114.471,46.266],[-114.465,46.252],[-114.468,46.249],[-114.452,46.241],[-114.448,46.232],[-114.446,46.22],[-114.452,46.215],[-114.443,46.203],[-114.444,46.169],[-114.458,46.17],[-114.476,46.161],[-114.489,46.168],[-114.507,46.165],[-114.515,46.168],[-114.514,46.154],[-114.527,46.145],[-114.518,46.136],[-114.521,46.125],[-114.489,46.113],[-114.475,46.113],[-114.46,46.098],[-114.462,46.079],[-114.472,46.077],[-114.468,46.063],[-114.493,46.053],[-114.498,46.042],[-114.507,46.038],[-114.507,46.032],[-114.497,46.028],[-114.48,46.03],[-114.473,46.014],[-114.488,46.004],[-114.48,45.993],[-114.458,45.998],[-114.448,45.988],[-114.429,45.987],[-114.412,45.978],[-114.401,45.964],[-114.403,45.958],[-114.431,45.936],[-114.415,45.922],[-114.414,45.912],[-114.395,45.901],[-114.388,45.884],[-114.396,45.871],[-114.406,45.87],[-114.41,45.852],[-114.438,45.863],[-114.475,45.847],[-114.487,45.852],[-114.51,45.845],[-114.517,45.835],[-114.511,45.829],[-114.531,45.819],[-114.531,45.81],[-114.545,45.798],[-114.544,45.79],[-114.556,45.786],[-114.567,45.773],[-114.544,45.759],[-114.548,45.743],[-114.536,45.739],[-114.527,45.728],[-114.504,45.722],[-114.495,45.704],[-114.501,45.694],[-114.515,45.685],[-114.499,45.679],[-114.502,45.674],[-114.499,45.669],[-114.508,45.657],[-114.522,45.65],[-114.54,45.651],[-114.542,45.641],[-114.564,45.638],[-114.555,45.62],[-114.545,45.617],[-114.538,45.607],[-114.558,45.584],[-114.553,45.577],[-114.566,45.563],[-114.565,45.558],[-114.553,45.557],[-114.527,45.571],[-114.498,45.556],[-114.472,45.565],[-114.466,45.56],[-114.456,45.562],[-114.464,45.545],[-114.451,45.542],[-114.431,45.529],[-114.426,45.511],[-114.389,45.503],[-114.367,45.492],[-114.361,45.474],[-114.352,45.471],[-114.346,45.461],[-114.33,45.46],[-114.295,45.479],[-114.27,45.485],[-114.27,45.491],[-114.261,45.495],[-114.258,45.511],[-114.247,45.525],[-114.252,45.538],[-114.248,45.546],[-114.228,45.546],[-114.205,45.536],[-114.194,45.536],[-114.18,45.551],[-114.136,45.557],[-114.129,45.565],[-114.131,45.576],[-114.121,45.585],[-114.086,45.592],[-114.082,45.611],[-114.074,45.615],[-114.067,45.628],[-114.052,45.633],[-114.035,45.648],[-114.019,45.648],[-114.015,45.653],[-114.016,45.664],[-114.028,45.675],[-114.014,45.684],[-114.019,45.693],[-114.016,45.696],[-113.997,45.697],[-113.989,45.706],[-113.971,45.703],[-113.965,45.69],[-113.935,45.694],[-113.931,45.673],[-113.921,45.664],[-113.92,45.658],[-113.895,45.644],[-113.902,45.638],[-113.899,45.629],[-113.905,45.622],[-113.886,45.617],[-113.862,45.624],[-113.849,45.62],[-113.839,45.611],[-113.824,45.613],[-113.806,45.602],[-113.797,45.582],[-113.822,45.566],[-113.817,45.557],[-113.835,45.521],[-113.766,45.521],[-113.773,45.513],[-113.76,45.48],[-113.776,45.471],[-113.775,45.463],[-113.784,45.455],[-113.774,45.447],[-113.776,45.434],[-113.76,45.427],[-113.777,45.417],[-113.776,45.408],[-113.749,45.403],[-113.734,45.391],[-113.733,45.373],[-113.739,45.368],[-113.729,45.356],[-113.74,45.345],[-113.739,45.329],[-113.719,45.317],[-113.71,45.301],[-113.68,45.279],[-113.68,45.274],[-113.692,45.272],[-113.692,45.263],[-113.68,45.25],[-113.655,45.24],[-113.636,45.212],[-113.592,45.185],[-113.589,45.177],[-113.594,45.166],[-113.591,45.156],[-113.58,45.148],[-113.566,45.15],[-113.577,45.131],[-113.57,45.124],[-113.55,45.113],[-113.511,45.116],[-113.506,45.108],[-113.522,45.091],[-113.489,45.077],[-113.486,45.064],[-113.46,45.065],[-113.452,45.059],[-113.449,45.046],[-113.456,45.04],[-113.446,45.034],[-113.449,45.02],[-113.438,45.007],[-113.447,44.998],[-113.445,44.973],[-113.45,44.971],[-113.444,44.959],[-113.466,44.948],[-113.495,44.949],[-113.499,44.942],[-113.491,44.923],[-113.472,44.91],[-113.479,44.896],[-113.461,44.887],[-113.455,44.865],[-113.44,44.856],[-113.429,44.855],[-113.422,44.838],[-113.409,44.841],[-113.378,44.835],[-113.377,44.831],[-113.356,44.82],[-113.346,44.801],[-113.354,44.792],[-113.341,44.785],[-113.247,44.823],[-113.239,44.814],[-113.193,44.802],[-113.18,44.787],[-113.164,44.779],[-113.158,44.781],[-113.132,44.773],[-113.131,44.765],[-113.138,44.76],[-113.135,44.753],[-113.12,44.746],[-113.117,44.733],[-113.102,44.73],[-113.098,44.699],[-113.082,44.692],[-113.081,44.683],[-113.068,44.679],[-113.066,44.649],[-113.051,44.635],[-113.054,44.622],[-113.072,44.616],[-113.088,44.6],[-113.062,44.586],[-113.067,44.579],[-113.037,44.565],[-113.037,44.56],[-113.047,44.554],[-113.045,44.544],[-113.007,44.526],[-113.005,44.52],[-113.016,44.516],[-113.016,44.506],[-113.027,44.495],[-113.006,44.471],[-113.009,44.464],[-113.004,44.453],[-112.972,44.428],[-112.963,44.423],[-112.952,44.425],[-112.951,44.417],[-112.945,44.415],[-112.921,44.411],[-112.915,44.403],[-112.902,44.399],[-112.89,44.406],[-112.883,44.401],[-112.882,44.379],[-112.854,44.359],[-112.845,44.358],[-112.812,44.377],[-112.815,44.395],[-112.81,44.399],[-112.82,44.4],[-112.84,44.425],[-112.827,44.432],[-112.827,44.443],[-112.798,44.461],[-112.798,44.466],[-112.781,44.485],[-112.743,44.488],[-112.734,44.499],[-112.718,44.504],[-112.693,44.5],[-112.685,44.493],[-112.662,44.486],[-112.633,44.491],[-112.629,44.483],[-112.625,44.483],[-112.602,44.491],[-112.578,44.48],[-112.542,44.484],[-112.536,44.478],[-112.514,44.475],[-112.511,44.466],[-112.501,44.463],[-112.473,44.479],[-112.46,44.475],[-112.455,44.466],[-112.442,44.467],[-112.433,44.46],[-112.434,44.454],[-112.416,44.453],[-112.407,44.458],[-112.386,44.447],[-112.366,44.467],[-112.365,44.48],[-112.358,44.485],[-112.359,44.529],[-112.353,44.538],[-112.32,44.539],[-112.315,44.542],[-112.314,44.553],[-112.287,44.569],[-112.268,44.566],[-112.257,44.572],[-112.229,44.564],[-112.23,44.55],[-112.222,44.544],[-112.184,44.533],[-112.165,44.541],[-112.149,44.537],[-112.137,44.54],[-112.129,44.536],[-112.127,44.529],[-112.106,44.521],[-112.097,44.523],[-112.093,44.53],[-112.069,44.537],[-112.033,44.528],[-112.033,44.547],[-112.011,44.544],[-111.996,44.535],[-111.978,44.536],[-111.961,44.549],[-111.952,44.55],[-111.948,44.557],[-111.903,44.557],[-111.892,44.564],[-111.879,44.56],[-111.869,44.567],[-111.864,44.551],[-111.857,44.549],[-111.842,44.526],[-111.83,44.52],[-111.822,44.509],[-111.808,44.51],[-111.808,44.52],[-111.801,44.526],[-111.78,44.524],[-111.772,44.531],[-111.763,44.526],[-111.75,44.54],[-111.716,44.543],[-111.703,44.56],[-111.69,44.556],[-111.683,44.562],[-111.659,44.553],[-111.647,44.555],[-111.614,44.549],[-111.586,44.563],[-111.563,44.555],[-111.547,44.557],[-111.524,44.548],[-111.513,44.536],[-111.499,44.542],[-111.468,44.539],[-111.463,44.541],[-111.469,44.558],[-111.479,44.553],[-111.492,44.561],[-111.508,44.562],[-111.51,44.566],[-111.501,44.572],[-111.518,44.582],[-111.524,44.592],[-111.525,44.598],[-111.519,44.602],[-111.526,44.604],[-111.52,44.612],[-111.523,44.614],[-111.502,44.627],[-111.516,44.644],[-111.505,44.644],[-111.501,44.65],[-111.49,44.642],[-111.491,44.65],[-111.472,44.666],[-111.477,44.674],[-111.469,44.679],[-111.485,44.688],[-111.489,44.706],[-111.439,44.721],[-111.43,44.72],[-111.414,44.711],[-111.398,44.724],[-111.399,44.734],[-111.394,44.744],[-111.398,44.746],[-111.385,44.755],[-111.374,44.75],[-111.353,44.726],[-111.337,44.733],[-111.324,44.729],[-111.323,44.719],[-111.296,44.702],[-111.297,44.691],[-111.279,44.682],[-111.267,44.667],[-111.281,44.655],[-111.278,44.651],[-111.27,44.647],[-111.253,44.651],[-111.249,44.644],[-111.243,44.643],[-111.219,44.623],[-111.241,44.614],[-111.228,44.577],[-111.201,44.576],[-111.181,44.569],[-111.179,44.553],[-111.159,44.546],[-111.151,44.535],[-111.131,44.532],[-111.139,44.517],[-111.127,44.498],[-111.107,44.487],[-111.056,44.477],[-111.052,44.478],[-111.055,45.001],[-110.79,45.001],[-110.704,44.992],[-110.446,44.994],[-110.407,44.999],[-110.183,44.997],[-110.106,45.004],[-109.103,45.006],[-109.081,44.999],[-107.476,45.001],[-106.126,44.993],[-105.928,44.993],[-105.913,45.0],[-104.04,44.998],[-104.047,46.017],[-104.041,47.863],[-104.049,49.0]];   // US Census TIGERweb state boundary, simplified to ~300 m
 // Site version 1.N: add 1 to APP_EDIT with every edit to the page, and add a line for it to fwp_lake_scraper/CHANGELOG.md
-const APP_EDIT = 30, APP_VERSION = `1.${APP_EDIT}`, APP_UPDATED = '2026-12-10';
+const APP_EDIT = 40, APP_VERSION = `1.${APP_EDIT}`, APP_UPDATED = '2026-12-10';
 const FULL = {w:-116.25, e:-103.85, s:44.25, n:49.15};
 const CHUNK = 150;   // lake-list rows added at a time as the list scrolls
 let shown = 0;
@@ -242,7 +243,7 @@ function apply(keepPage) {
   $('eLab').textContent = `${fmt(f.eLo)} – ${fmt(f.eHi)}`;
   sortF();
   $('nShown').textContent = fmt(F.length);
-  hist(f); renderTable(); draw(); save();
+  renderTable(); draw(); save();
 }
 function sortF() {
   const k = sortK, d = sortD;
@@ -251,13 +252,6 @@ function sortF() {
     return (typeof x === 'string' ? x.localeCompare(y) : x - y) * d; });
 }
 
-/* ---------- elevation histogram ---------- */
-const BINS = 40; let binCounts = [];
-function hist(f) {
-  const w = (eMax - eMin) / BINS;
-  $('hist').innerHTML = binCounts.map((c, i) => { const lo = eMin + i * w, on = lo + w > f.eLo && lo < f.eHi;
-    return `<i class="${on ? 'on' : ''}" style="height:${(i + 1) / binCounts.length * 100}%"></i>`; }).join('');   // an even ramp: low to high elevation
-}
 
 /* ---------- table ---------- */
 function renderTable() {
@@ -418,18 +412,23 @@ function draw() {
   const inF = new Set(F), filtering = F.length < L.length;
   ctx.fillStyle = satOK ? (filtering ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.35)') : (filtering ? 'rgba(160,200,225,.16)' : 'rgba(160,200,225,.2)');
   for (const l of L) if (l.lat != null && !inF.has(l)) { ctx.beginPath(); ctx.arc(p.x(l.lon), p.y(l.lat), .8 * zoom, 0, 7); ctx.fill(); }
-  // When a filter is on, matching lakes switch from lake cyan to bright yellow with a dark rim so they pop off the blue map.
+  // When a filter is on, matching lakes switch from lake cyan to sunset orange with a dark rim so they pop off the blue map.
   const rr = filtering ? l => Math.max(3.3 * zoom, r(l) * 1.25) : r;
-  ctx.fillStyle = filtering ? '#ffe03a' : '#5fd3e6'; ctx.strokeStyle = filtering ? '#071b2b' : 'rgba(5,30,48,.7)'; ctx.lineWidth = filtering ? 1.1 : .6;
+  ctx.fillStyle = filtering ? '#f28a3c' : '#5fd3e6'; ctx.strokeStyle = filtering ? '#071b2b' : 'rgba(5,30,48,.7)'; ctx.lineWidth = filtering ? 1.1 : .6;
+  // lake dots and the drawn box are partly see-through so the imagery under them still shows
+  const DOT_ALPHA = .6, BOX_ALPHA = .6;
+  ctx.globalAlpha = DOT_ALPHA;
   for (const l of F) if (l.lat != null) { ctx.beginPath(); ctx.arc(p.x(l.lon), p.y(l.lat), rr(l), 0, 7); ctx.fill(); if (filtering || r(l) > 2.5) ctx.stroke(); }
+  ctx.globalAlpha = 1;
   drawLabels(p, W, H, rr);
+  ctx.globalAlpha = BOX_ALPHA;
   if (box) { const x1 = p.x(box.w), x2 = p.x(box.e), y1 = p.y(box.n), y2 = p.y(box.s);
-    ctx.fillStyle = 'rgba(255,106,19,.12)'; ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
-    ctx.strokeStyle = '#ff6a13'; ctx.lineWidth = 2; ctx.strokeRect(x1, y1, x2 - x1, y2 - y1); }
-  if (drag && drag.moved) { ctx.strokeStyle = '#ff6a13'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = '#f28a3c'; ctx.lineWidth = 2; ctx.strokeRect(x1, y1, x2 - x1, y2 - y1); }
+  if (drag && drag.moved) { ctx.strokeStyle = '#f28a3c'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
     ctx.strokeRect(drag.x0, drag.y0, drag.x1 - drag.x0, drag.y1 - drag.y0); ctx.setLineDash([]); }
+  ctx.globalAlpha = 1;
   if (hot && hot.lat != null) { ctx.beginPath(); ctx.arc(p.x(hot.lon), p.y(hot.lat), rr(hot) + 4, 0, 7);
-    ctx.strokeStyle = '#ff6a13'; ctx.lineWidth = 2.5; ctx.stroke(); }
+    ctx.strokeStyle = '#f28a3c'; ctx.lineWidth = 2.5; ctx.stroke(); }
 }
 let drag = null, hot = null;
 const pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
@@ -610,8 +609,6 @@ function restore() { try { const s = JSON.parse(localStorage.getItem('mtLakeFilt
     eMin = Math.floor(Math.min(...el) / 100) * 100; eMax = Math.ceil(Math.max(...el) / 100) * 100;
     for (const id of ['eLo', 'eHi']) { const r = $(id); r.min = eMin; r.max = eMax; r.step = 50; }
     $('eLo').value = eMin; $('eHi').value = eMax;
-    binCounts = Array(BINS).fill(0); const bw = (eMax - eMin) / BINS;
-    for (const v of el) binCounts[Math.min(BINS - 1, Math.floor((v - eMin) / bw))]++;
     const regs = [...new Set(L.map(l => l.reg).filter(Boolean))].sort((a, b) => a - b);
     $('regions').innerHTML = regs.map(r => `<button type="button" class="chip" data-r="${r}" aria-pressed="false">${r}</button>`).join('');
     restore();
