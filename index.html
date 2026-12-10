@@ -26,7 +26,7 @@ h1{font-weight:800;font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacin
 .count b{color:var(--ink);font-size:26px;font-variant-numeric:tabular-nums}
 .top{display:grid;gap:16px}
 .mapbox{background:var(--field);border-radius:10px;padding:10px;position:relative}
-#map{display:block;width:100%;height:clamp(240px,56vw,560px);touch-action:pan-y;cursor:grab;border-radius:6px}
+#map{display:block;width:100%;height:clamp(240px,56vw,560px);touch-action:none;cursor:grab;border-radius:6px}
 #map.panning{cursor:grabbing}
 #map.drawing{touch-action:none;cursor:crosshair}
 .zoomctl{position:absolute;top:20px;left:20px;display:grid;gap:4px;z-index:1}
@@ -63,6 +63,9 @@ button{font:600 15px Barlow,sans-serif;min-height:40px;padding:6px 14px;border-r
 .bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:8px}
 .bar h2{font:800 24px/1.1 Barlow,sans-serif;margin:0}
 .scroll{overflow-x:auto;border-top:2px solid var(--ink)}
+/* the lake list scrolls inside its own box that fits the screen, separate from the page and the map */
+.listbox{height:calc(100dvh - 150px);min-height:280px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.listbox thead th{position:sticky;top:0;background:var(--bg);z-index:1;box-shadow:inset 0 -1px 0 var(--line)}
 table{border-collapse:collapse;width:100%;font:15px/1.35 "Barlow Semi Condensed",Barlow,sans-serif}
 th{text-align:left;font-weight:700;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
 th[aria-sort=ascending]::after{content:" ▲";font-size:11px}
@@ -95,7 +98,7 @@ dialog::backdrop{background:rgba(5,20,32,.55)}
 .sums i{display:block;height:12px;background:var(--lake);border-radius:2px}
 .sums span{font-variant-numeric:tabular-nums;white-space:nowrap}
 #load{padding:12px 0;color:var(--mute)}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}td.sp,th.sp,td.alias,th.alias{display:none}.dhead h3{font-size:24px}.sums div{grid-template-columns:minmax(6em,9em) minmax(0,1fr) auto}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}td.sp,th.sp,td.alias,th.alias,td.ll,th.ll{display:none}.dhead h3{font-size:24px}.sums div{grid-template-columns:minmax(6em,9em) minmax(0,1fr) auto}}
 </style>
 </head>
 <body>
@@ -111,7 +114,7 @@ dialog::backdrop{background:rgba(5,20,32,.55)}
     <div class="tip" id="tip"></div>
     <div class="zoomctl"><button id="zIn" aria-label="Zoom in" title="Zoom in">+</button><button id="zOut" aria-label="Zoom out" title="Zoom out">−</button></div>
     <div class="maptools">
-      <span class="hint" id="hint">Scroll or pinch to zoom · drag to move · Shift-drag or Draw area to select an area · click a dot for details</span>
+      <span class="hint" id="hint">Drag to move · scroll or pinch to zoom · Shift-drag or Draw area to select an area · tap or click a dot for details</span>
       <button id="drawBtn" aria-pressed="false" title="While on, dragging draws a selection box">Draw area</button>
       <button id="zoomBtn" disabled>Zoom to area</button>
       <button id="homeBtn" disabled>Show all Montana</button>
@@ -155,13 +158,13 @@ dialog::backdrop{background:rgba(5,20,32,.55)}
 
 <section class="results">
   <div class="bar"><h2 id="resTitle">Lakes</h2><span class="count" id="pageInfo"></span></div>
-  <div class="scroll">
+  <div class="scroll listbox" id="listbox">
     <table>
       <thead><tr>
         <th data-k="name" tabindex="0">Name</th><th data-k="alias" class="alias" tabindex="0">Alias</th>
         <th data-k="reg" class="n" tabindex="0">Region</th><th data-k="acres" class="n" tabindex="0">Acres</th>
-        <th data-k="elev" class="n" tabindex="0">Elev. (ft)</th><th data-k="lat" class="n" tabindex="0">Lat</th>
-        <th data-k="lon" class="n" tabindex="0">Long</th><th data-k="nst" class="n" tabindex="0">Stockings</th>
+        <th data-k="elev" class="n" tabindex="0">Elev. (ft)</th><th data-k="lat" class="n ll" tabindex="0">Lat</th>
+        <th data-k="lon" class="n ll" tabindex="0">Long</th><th data-k="nst" class="n" tabindex="0">Stockings</th>
       </tr></thead>
       <tbody id="rows"></tbody>
     </table>
@@ -260,9 +263,10 @@ function renderTable() {
   $('rows').innerHTML = rows.length ? rows.map(l => `<tr tabindex="0" data-id="${l.id}">
     <td class="name">${esc(l.name)}</td><td class="alias">${esc(l.alias)}</td><td class="n">${l.reg ?? ''}</td>
     <td class="n">${fmt(l.acres, l.acres < 10 ? 1 : 0)}</td><td class="n">${fmt(l.elev)}</td>
-    <td class="n">${l.lat?.toFixed(3) ?? ''}</td><td class="n">${l.lon?.toFixed(3) ?? ''}</td>
+    <td class="n ll">${l.lat?.toFixed(3) ?? ''}</td><td class="n ll">${l.lon?.toFixed(3) ?? ''}</td>
     <td class="n">${l.nst ? fmt(l.nst) : ''}</td></tr>`).join('')
     : `<tr><td colspan="8" class="empty">No lakes match these filters. Try widening the elevation range or clearing the map area.</td></tr>`;
+  $('listbox').scrollTop = 0;
   $('pg').textContent = `Page ${page + 1} of ${fmt(pages)}`;
   $('prev').disabled = page === 0; $('next').disabled = page >= pages - 1;
   $('pageInfo').textContent = F.length ? `Showing ${fmt(page * PAGE + 1)}–${fmt(page * PAGE + rows.length)} of ${fmt(F.length)}` : '';
@@ -458,17 +462,17 @@ cv.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse') {
     touches.set(e.pointerId, [x, y]);
     if (touches.size === 2 && !drawMode) {   // two fingers: pinch to zoom, move to pan
-      const [a, b] = [...touches.values()]; drag = null;
+      const [a, b] = [...touches.values()]; drag = null; pan = null; cv.classList.remove('panning');
       pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2};
       [...touches.keys()].forEach(id => { try { cv.setPointerCapture(id); } catch (err) {} });
       return;
     }
-    if (!drawMode) return;
+    if (touches.size > 2 || pinch) return;   // one finger falls through: pan (or draw), a tap opens a lake
   }
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   if (drawMode || e.shiftKey) { drag = {x0: x, y0: y, x1: x, y1: y, moved: false}; }
   else { pan = {x0: x, y0: y, v0: {...view}, moved: false}; cv.classList.add('panning'); }
-  cv.setPointerCapture(e.pointerId);
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
 });
 cv.addEventListener('pointermove', e => {
   const [x, y] = pos(e);
@@ -503,10 +507,6 @@ function endDrag(e) {
 }
 cv.addEventListener('pointerup', endDrag);
 cv.addEventListener('pointercancel', e => { touches.delete(e.pointerId); pinch = null; drag = null; pan = null; cv.classList.remove('panning'); draw(); });
-let tapStart = null;
-cv.addEventListener('touchstart', e => { tapStart = e.touches.length === 1 ? Date.now() : null; }, {passive: true});
-cv.addEventListener('touchend', e => { if (drawMode || !tapStart || Date.now() - tapStart > 400 || e.touches.length) return;   // a quick one-finger tap opens a lake
-  const t = e.changedTouches[0]; const [x, y] = pos(t); const l = proj && nearest(x, y); if (l) openLake(l); });
 $('drawBtn').onclick = () => { drawMode = !drawMode; $('drawBtn').setAttribute('aria-pressed', drawMode); cv.classList.toggle('drawing', drawMode); };
 $('clearArea').onclick = () => { ['bS', 'bN', 'bW', 'bE'].forEach(id => $(id).value = ''); apply(); };
 $('zoomBtn').onclick = () => { if (!box) return; const px = (box.e - box.w) * .08, py = (box.n - box.s) * .08;
@@ -522,8 +522,7 @@ async function openLake(l) {
   hot = l; draw();
   $('dTitle').textContent = l.name;
   $('dSub').textContent = [l.alias && `Also: ${l.alias}`, l.reg && `FWP Region ${l.reg}`, `Waterbody ID ${l.id}`].filter(Boolean).join(' · ');
-  const facts = [['Size', l.acres != null ? fmt(l.acres, 1) + ' acres' : '—'], ['Elevation', l.elev != null ? fmt(l.elev) + ' ft' : '—'],
-    ['Latitude', l.lat?.toFixed(5) ?? '—'], ['Longitude', l.lon?.toFixed(5) ?? '—']];
+  const facts = [['Size', l.acres != null ? fmt(l.acres, 1) + ' acres' : '—'], ['Elevation', l.elev != null ? fmt(l.elev) + ' ft' : '—']];
   const spRows = l.sp.map(i => SP[i]).sort((a, b) => a[0].localeCompare(b[0]));
   let html = `<div class="facts">${facts.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
     <a href="https://myfwp.mt.gov/fishMT/waterbody/searchByID?waterBodyID=${l.id}" target="_blank" rel="noopener">Open this lake on FishMT</a>${l.lat != null ? `
