@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tracking · Montana Lake Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1620);--ink:light-dark(#0c1a24,#e6eef3);--mute:light-dark(#566673,#93a6b4);--line:light-dark(#d9e1e7,#22364a);--panel:light-dark(#f3f6f8,#102232);--hot:#f28a3c;--hotText:light-dark(#a5500f,#f7a466);--bar:light-dark(#0e4870,#5fd3e6)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+.wrap{max-width:1320px;margin:0 auto;padding:20px max(3vw,16px) 48px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;margin-bottom:16px;padding-bottom:10px;border-bottom:4px solid var(--hot)}
+h1{font-weight:800;font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0}
+h2{font:700 20px Barlow,sans-serif;margin:0 0 8px}
+a{color:var(--hotText)}
+button,select,input{font:600 16px Barlow,sans-serif;min-height:40px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 12px}
+button{cursor:pointer;border-color:var(--hot)}
+button.primary{background:var(--hot);color:#0c1a24}
+.login{max-width:380px;margin:12vh auto;display:grid;gap:12px}
+.login p{margin:0;color:var(--mute)}
+.err{color:#d33}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.chip{background:var(--panel);border:2px solid var(--hot);border-radius:999px;padding:4px 6px 4px 14px;display:inline-flex;gap:6px;align-items:center}
+.chip button{min-height:28px;padding:0 8px;border:0;background:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.tile{background:var(--panel);border-radius:10px;padding:12px 16px}
+.tile b{display:block;font:700 32px "Barlow Semi Condensed",sans-serif;color:var(--hotText);font-variant-numeric:tabular-nums}
+.tile span{color:var(--mute);font-weight:600}
+.grid{display:grid;gap:20px}
+@media(min-width:980px){.grid{grid-template-columns:1fr 1fr}.grid .wide{grid-column:1/-1}}
+section{background:var(--panel);border-radius:10px;padding:14px 16px}
+.scroll{max-height:460px;overflow:auto}
+table{width:100%;border-collapse:collapse;font:500 15px "Barlow Semi Condensed",Barlow,sans-serif}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);color:var(--mute);font-weight:700}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.name{white-space:normal}
+.pick{background:none;border:0;padding:0;min-height:0;color:var(--hotText);font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted}
+.days{display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:1px solid var(--line)}
+.days div{flex:1;background:var(--bar);border-radius:2px 2px 0 0;min-height:1px}
+.daysx{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:4px}
+.mute{color:var(--mute)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <form class="login" id="login">
+    <h1>Tracking</h1>
+    <p>Password for the view log.</p>
+    <input type="password" id="pw" autocomplete="current-password" required aria-label="Password">
+    <button class="primary">Open</button>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+
+  <main id="app" hidden>
+    <header>
+      <h1>Waterbody views</h1>
+      <span class="mute" id="stamp"></span>
+    </header>
+    <div class="bar">
+      <select id="days" aria-label="Time range">
+        <option value="1">Last 24 hours</option><option value="7">Last 7 days</option>
+        <option value="30" selected>Last 30 days</option><option value="365">Last year</option><option value="0">All time</option>
+      </select>
+      <select id="kind" aria-label="Lakes or streams">
+        <option value="">Lakes and streams</option><option value="lakes">Lakes</option><option value="streams">Streams</option>
+      </select>
+      <button type="button" id="refresh">Refresh</button>
+      <span id="chips"></span>
+      <button type="button" id="logout" style="margin-left:auto">Log out</button>
+    </div>
+    <div class="tiles">
+      <div class="tile"><b id="tViews">–</b><span>views</span></div>
+      <div class="tile"><b id="tIps">–</b><span>different IPs</span></div>
+      <div class="tile"><b id="tWaters">–</b><span>waterbodies looked at</span></div>
+    </div>
+    <div class="grid">
+      <section class="wide"><h2>Views per day</h2><div class="days" id="daysChart"></div><div class="daysx" id="daysX"></div></section>
+      <section><h2>Most viewed</h2><div class="scroll"><table><thead><tr><th>Waterbody</th><th></th><th class="n">Views</th><th class="n">IPs</th><th>Last</th></tr></thead><tbody id="top"></tbody></table></div></section>
+      <section><h2>By IP address</h2><div class="scroll"><table><thead><tr><th>IP</th><th>Place</th><th class="n">Views</th><th class="n">Waters</th><th>Last</th></tr></thead><tbody id="ips"></tbody></table></div></section>
+      <section class="wide"><h2>Recent views</h2><div class="scroll"><table><thead><tr><th>When</th><th>Waterbody</th><th></th><th>IP</th><th>Place</th></tr></thead><tbody id="recent"></tbody></table></div></section>
+    </div>
+  </main>
+</div>
+<script>
+const TRACK_URL = '';   // same Worker address as in ../index.html
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+const fmt = n => (n ?? 0).toLocaleString();
+const when = ts => new Date(ts).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+const place = r => [r.city, r.region, r.country].filter(Boolean).join(', ');
+const kindTag = k => k === 'streams' ? 'stream' : 'lake';
+let pw = sessionStorage.getItem('mtTrackPw') || '', only = {};   // only: {ip} or {wid, name}
+
+async function load() {
+  if (!TRACK_URL) { $('err').textContent = 'Tracking is not connected yet (TRACK_URL is empty).'; return; }
+  const q = new URLSearchParams({days: $('days').value});
+  if ($('kind').value) q.set('kind', $('kind').value);
+  if (only.ip) q.set('ip', only.ip);
+  if (only.wid) q.set('wid', only.wid);
+  let r;
+  try { r = await fetch(`${TRACK_URL}/stats?${q}`, {headers: {Authorization: 'Bearer ' + pw}, cache: 'no-store'}); }
+  catch { $('err').textContent = 'Could not reach the tracker.'; return; }
+  if (r.status === 401) { sessionStorage.removeItem('mtTrackPw'); $('app').hidden = true; $('login').hidden = false; $('err').textContent = 'Wrong password.'; return; }
+  if (!r.ok) { $('err').textContent = `Tracker error ${r.status}`; return; }
+  sessionStorage.setItem('mtTrackPw', pw);
+  $('login').hidden = true; $('app').hidden = false;
+  render(await r.json());
+}
+
+function render(d) {
+  $('stamp').textContent = 'Updated ' + when(Date.now());
+  $('tViews').textContent = fmt(d.totals.views); $('tIps').textContent = fmt(d.totals.ips); $('tWaters').textContent = fmt(d.totals.waters);
+  $('chips').innerHTML = only.ip || only.wid
+    ? `<span class="chip">Only ${esc(only.ip || only.name)} <button type="button" id="clear" aria-label="Show everything">✕</button></span>` : '';
+  if ($('clear')) $('clear').onclick = () => { only = {}; load(); };
+
+  const days = d.daily.slice().reverse(), max = Math.max(1, ...days.map(x => x.views));
+  $('daysChart').innerHTML = days.map(x => `<div style="height:${x.views / max * 100}%" title="${x.day}: ${x.views} views, ${x.ips} IPs"></div>`).join('')
+    || '<span class="mute">No views yet</span>';
+  $('daysX').innerHTML = days.length ? `<span>${days[0].day}</span><span>${days[days.length - 1].day}</span>` : '';
+
+  const water = r => `<button type="button" class="pick" data-wid="${esc(r.wid)}" data-name="${esc(r.name)}">${esc(r.name || r.wid)}</button>`;
+  const ip = r => `<button type="button" class="pick" data-ip="${esc(r.ip)}">${esc(r.ip || '?')}</button>`;
+  $('top').innerHTML = d.top.map(r => `<tr><td class="name">${water(r)}</td><td class="mute">${kindTag(r.kind)}</td><td class="n">${fmt(r.views)}</td><td class="n">${fmt(r.ips)}</td><td>${when(r.last)}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="mute">Nothing in this range</td></tr>';
+  $('ips').innerHTML = d.ips.map(r => `<tr><td>${ip(r)}</td><td>${esc(place(r))}</td><td class="n">${fmt(r.views)}</td><td class="n">${fmt(r.waters)}</td><td>${when(r.last)}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="mute">Nothing in this range</td></tr>';
+  $('recent').innerHTML = d.recent.map(r => `<tr><td>${when(r.ts)}</td><td class="name">${water(r)}</td><td class="mute">${kindTag(r.kind)}</td><td>${ip(r)}</td><td>${esc(place(r))}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="mute">Nothing in this range</td></tr>';
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('.pick'); if (!b) return;
+  only = b.dataset.ip !== undefined ? {ip: b.dataset.ip} : {wid: b.dataset.wid, name: b.dataset.name || b.dataset.wid};
+  load(); scrollTo({top: 0, behavior: 'smooth'});
+});
+$('login').onsubmit = e => { e.preventDefault(); pw = $('pw').value; $('err').textContent = ''; load(); };
+$('days').onchange = $('kind').onchange = $('refresh').onclick = load;
+$('logout').onclick = () => { sessionStorage.removeItem('mtTrackPw'); pw = ''; location.reload(); };
+if (pw) load();
+</script>
+</body>
+</html>
