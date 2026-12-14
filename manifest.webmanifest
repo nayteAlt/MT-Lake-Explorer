@@ -1,0 +1,15 @@
+{
+  "name": "Montana Lake Explorer",
+  "short_name": "MT Lakes",
+  "description": "Montana lakes and streams from FWP's FishMT: fish species, stocking and surveys, with a map. Works offline once installed.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0a1620",
+  "theme_color": "#0b3a5c",
+  "icons": [
+    {"src": "/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
