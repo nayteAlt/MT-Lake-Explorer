@@ -44,6 +44,9 @@ td.name{white-space:normal}
 .days div{flex:1;background:var(--bar);border-radius:2px 2px 0 0;min-height:1px}
 .daysx{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:4px}
 .mute{color:var(--mute)}
+.nick{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:var(--hot);color:#0c1a24;font-weight:700;font-size:13px;line-height:20px}
+.edit{min-height:0;padding:0 6px;margin-left:4px;border:0;background:none;color:var(--mute);font-size:15px}
+.edit:hover{color:var(--hotText)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -96,6 +99,8 @@ const when = ts => new Date(ts).toLocaleString([], {month: 'short', day: 'numeri
 const place = r => [r.city, r.region, r.country].filter(Boolean).join(', ');
 const kindTag = k => k === 'streams' ? 'stream' : 'lake';
 let pw = sessionStorage.getItem('mtTrackPw') || '', only = {};   // only: {ip} or {wid, name}
+let notes = {};   // ip -> nickname, stored in the tracker so every device sees them
+const nick = ip => notes[ip] ? `<span class="nick">${esc(notes[ip])}</span>` : '';
 
 async function load() {
   if (!TRACK_URL) { $('err').textContent = 'Tracking is not connected yet (TRACK_URL is empty).'; return; }
@@ -114,10 +119,11 @@ async function load() {
 }
 
 function render(d) {
+  notes = d.notes || {};
   $('stamp').textContent = 'Updated ' + when(Date.now());
   $('tViews').textContent = fmt(d.totals.views); $('tIps').textContent = fmt(d.totals.ips); $('tWaters').textContent = fmt(d.totals.waters);
   $('chips').innerHTML = only.ip || only.wid
-    ? `<span class="chip">Only ${esc(only.ip || only.name)} <button type="button" id="clear" aria-label="Show everything">✕</button></span>` : '';
+    ? `<span class="chip">Only ${esc(only.ip || only.name)}${only.ip ? nick(only.ip) : ''} <button type="button" id="clear" aria-label="Show everything">✕</button></span>` : '';
   if ($('clear')) $('clear').onclick = () => { only = {}; load(); };
 
   const days = d.daily.slice().reverse(), max = Math.max(1, ...days.map(x => x.views));
@@ -126,16 +132,29 @@ function render(d) {
   $('daysX').innerHTML = days.length ? `<span>${days[0].day}</span><span>${days[days.length - 1].day}</span>` : '';
 
   const water = r => `<button type="button" class="pick" data-wid="${esc(r.wid)}" data-name="${esc(r.name)}">${esc(r.name || r.wid)}</button>`;
-  const ip = r => `<button type="button" class="pick" data-ip="${esc(r.ip)}">${esc(r.ip || '?')}</button>`;
+  const ip = r => `<button type="button" class="pick" data-ip="${esc(r.ip)}">${esc(r.ip || '?')}</button>${nick(r.ip)}`;
+  const edit = r => r.ip ? `<button type="button" class="edit" data-note="${esc(r.ip)}" title="${notes[r.ip] ? 'Change' : 'Add a'} nickname for ${esc(r.ip)}" aria-label="Nickname for ${esc(r.ip)}">✎</button>` : '';
   $('top').innerHTML = d.top.map(r => `<tr><td class="name">${water(r)}</td><td class="mute">${kindTag(r.kind)}</td><td class="n">${fmt(r.views)}</td><td class="n">${fmt(r.ips)}</td><td>${when(r.last)}</td></tr>`).join('')
     || '<tr><td colspan="5" class="mute">Nothing in this range</td></tr>';
-  $('ips').innerHTML = d.ips.map(r => `<tr><td>${ip(r)}</td><td>${esc(place(r))}</td><td class="n">${fmt(r.views)}</td><td class="n">${fmt(r.waters)}</td><td>${when(r.last)}</td></tr>`).join('')
+  $('ips').innerHTML = d.ips.map(r => `<tr><td>${ip(r)}${edit(r)}</td><td>${esc(place(r))}</td><td class="n">${fmt(r.views)}</td><td class="n">${fmt(r.waters)}</td><td>${when(r.last)}</td></tr>`).join('')
     || '<tr><td colspan="5" class="mute">Nothing in this range</td></tr>';
   $('recent').innerHTML = d.recent.map(r => `<tr><td>${when(r.ts)}</td><td class="name">${water(r)}</td><td class="mute">${kindTag(r.kind)}</td><td>${ip(r)}</td><td>${esc(place(r))}</td></tr>`).join('')
     || '<tr><td colspan="5" class="mute">Nothing in this range</td></tr>';
 }
 
+async function setNote(ip) {
+  const v = prompt(`Nickname for ${ip} (e.g. "Me - phone"). Leave empty to remove it.`, notes[ip] || '');
+  if (v === null) return;
+  let r;
+  try { r = await fetch(`${TRACK_URL}/note`, {method: 'POST', headers: {Authorization: 'Bearer ' + pw, 'Content-Type': 'application/json'}, body: JSON.stringify({ip, note: v.trim()})}); }
+  catch { alert('Could not reach the tracker.'); return; }
+  if (r.status === 404) { alert('The tracker needs updating before nicknames can be saved: paste the new worker.js into Cloudflare and deploy (see SETUP.md).'); return; }
+  if (!r.ok) { alert(`Could not save the nickname (tracker error ${r.status}).`); return; }
+  load();
+}
+
 document.addEventListener('click', e => {
+  const n = e.target.closest('.edit'); if (n) { setNote(n.dataset.note); return; }
   const b = e.target.closest('.pick'); if (!b) return;
   only = b.dataset.ip !== undefined ? {ip: b.dataset.ip} : {wid: b.dataset.wid, name: b.dataset.name || b.dataset.wid};
   load(); scrollTo({top: 0, behavior: 'smooth'});
