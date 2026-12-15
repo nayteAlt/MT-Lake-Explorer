@@ -1,10 +1,14 @@
 /* Offline support for mt-lakes.com (a service worker).
    - Only runs on devices where offline use was turned on from the password-protected /adminPage page.
      Then it saves the pages and all lake and stream data (about 12 MB) so the app works with no signal.
-   - Pages and data: fetched fresh when online (falls back to the saved copy after a few seconds or when offline).
-   - Map imagery (tiles*): saved as you look at it, or all at once with "Download detailed maps" on the page.
-   VERSION is rewritten by update_all.py whenever site files change, so phones re-save the new data. */
-const VERSION = '463a1a0b84dc';
+   - Pages and data open straight from the saved copy, with no wait for the internet (1.82). All of one version is
+     saved together, so the pages and data files always match each other.
+   - New data: VERSION is rewritten by update_all.py whenever site files change. The browser notices the changed
+     sw.js on its own (in the background), and the new version downloads all its files into a new saved copy. It
+     takes over when the app is next opened from closed, or right away when the "Refresh" button the page shows is
+     tapped.
+   - Map imagery (tiles*): saved as you look at it, or all at once with "Download detailed maps" on the page. */
+const VERSION = '405f12f3accc';
 const CORE = 'core-' + VERSION, MAPS = 'maps';
 const CORE_FILES = [
   '/', '/streams/', '/manifest.webmanifest',
@@ -16,13 +20,15 @@ const CORE_FILES = [
   '/fonts/BarlowSemiCondensed-600.woff2', '/fonts/BarlowSemiCondensed-700.woff2',
   '/favicon.ico', '/favicon-32.png', '/icon-192.png', '/apple-touch-icon.png', '/app-icon-192.png', '/app-icon-512.png',
 ];
-const NETWORK_WAIT = 4000;   // ms to wait for the network before using the saved copy
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CORE)
     .then(c => c.addAll(CORE_FILES.map(u => new Request(u, {cache: 'reload'}))))
-    .then(() => self.skipWaiting()));
+    // the first time, start at once; a newer version waits until the app is reopened or the page asks
+    .then(() => { if (!self.registration.active) return self.skipWaiting(); }));
 });
+
+self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipWaiting(); });
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -32,25 +38,14 @@ self.addEventListener('activate', e => {
 
 // one saved copy per page or data file, whatever query string or index.html spelling was used
 function coreKey(url) {
-  const p = url.pathname.replace(/index\.html$/, '');
+  let p = url.pathname.replace(/index\.html$/, '');
+  if (p === '/streams') p = '/streams/';
   return new Request(url.origin + p);
 }
 
-async function networkFirst(e, url) {
-  const key = coreKey(url), cache = await caches.open(CORE);
-  const net = fetch(e.request).then(r => {
-    if (r.ok) { const copy = r.clone(); e.waitUntil(cache.put(key, copy)); }
-    return r;
-  });
-  const saved = await cache.match(key);
-  if (!saved) return net;                                    // nothing saved yet: just use the network
-  const timeout = new Promise(res => setTimeout(() => res(null), NETWORK_WAIT));
-  try {
-    const r = await Promise.race([net, timeout]);
-    if (r && (r.ok || r.status === 404)) return r;
-  } catch (_) { /* offline */ }
-  e.waitUntil(net.catch(() => {}));                           // let a slow download finish and refresh the copy
-  return saved;
+async function savedFirst(e, url) {
+  const saved = await caches.match(coreKey(url), {cacheName: CORE});
+  return saved || fetch(e.request);          // not saved (or the phone cleared it): use the network
 }
 
 async function mapsFirst(e) {
@@ -63,10 +58,12 @@ async function mapsFirst(e) {
 
 // The Administration page is never saved. But a home-screen icon added from it opens it at launch, so with no
 // internet, opening it goes to the saved lakes map instead of an error (a redirect, so the map's own address
-// and data paths are used).
+// and data paths are used). When the phone already knows it's offline, that happens without trying.
 async function adminOrMap(e) {
+  const toMap = () => Response.redirect(location.origin + '/', 302);
+  if (!navigator.onLine) return toMap();
   try { return await fetch(e.request); }
-  catch (err) { return Response.redirect(location.origin + '/', 302); }
+  catch (err) { return toMap(); }
 }
 
 self.addEventListener('fetch', e => {
@@ -77,5 +74,5 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (/^\/tiles[^/]*\/[^/]+\.(webp|jpg)$/.test(url.pathname)) e.respondWith(mapsFirst(e));
-  else e.respondWith(networkFirst(e, url));
+  else e.respondWith(savedFirst(e, url));
 });
