@@ -4,7 +4,7 @@
    - Pages and data: fetched fresh when online (falls back to the saved copy after a few seconds or when offline).
    - Map imagery (tiles*): saved as you look at it, or all at once with "Download detailed maps" on the page.
    VERSION is rewritten by update_all.py whenever site files change, so phones re-save the new data. */
-const VERSION = 'b51894598ca8';
+const VERSION = '980442620ad8';
 const CORE = 'core-' + VERSION, MAPS = 'maps';
 const CORE_FILES = [
   '/', '/streams/', '/manifest.webmanifest',
@@ -61,9 +61,21 @@ async function mapsFirst(e) {
   return r;
 }
 
+// The Administration page is never saved. But a home-screen icon added from it opens it at launch, so with no
+// internet, opening it goes to the saved lakes map instead of an error (a redirect, so the map's own address
+// and data paths are used).
+async function adminOrMap(e) {
+  try { return await fetch(e.request); }
+  catch (err) { return Response.redirect(location.origin + '/', 302); }
+}
+
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/adminPage')) return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.pathname.startsWith('/adminPage')) {
+    if (e.request.mode === 'navigate') e.respondWith(adminOrMap(e));
+    return;
+  }
   if (/^\/tiles[^/]*\/[^/]+\.(webp|jpg)$/.test(url.pathname)) e.respondWith(mapsFirst(e));
   else e.respondWith(networkFirst(e, url));
 });
