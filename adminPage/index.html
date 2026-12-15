@@ -47,6 +47,8 @@ td.name{white-space:normal}
 .nick{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:var(--hot);color:#0c1a24;font-weight:700;font-size:13px;line-height:20px}
 .edit{min-height:0;padding:0 6px;margin-left:4px;border:0;background:none;color:var(--mute);font-size:15px}
 .edit:hover{color:var(--hotText)}
+.me{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;border:1px solid var(--hot);color:var(--hotText);font-weight:700;font-size:13px;line-height:18px}
+.small{font-size:14px;margin:8px 0 0}
 .offline-box p{margin:4px 0}
 .offline-box progress{width:100%;max-width:360px;height:10px;vertical-align:middle}
 [hidden]{display:none!important}
@@ -82,14 +84,20 @@ td.name{white-space:normal}
     </div>
     <div class="tiles">
       <div class="tile"><b id="tViews">–</b><span>views</span></div>
+      <div class="tile"><b id="tDevs">–</b><span>devices</span></div>
       <div class="tile"><b id="tIps">–</b><span>different IPs</span></div>
       <div class="tile"><b id="tWaters">–</b><span>waterbodies looked at</span></div>
     </div>
     <div class="grid">
       <section class="wide"><h2>Views per day</h2><div class="days" id="daysChart"></div><div class="daysx" id="daysX"></div></section>
-      <section><h2>Most viewed</h2><div class="scroll"><table><thead><tr><th>Waterbody</th><th></th><th class="n">Views</th><th class="n">IPs</th><th>Last</th></tr></thead><tbody id="top"></tbody></table></div></section>
-      <section><h2>By IP address</h2><div class="scroll"><table><thead><tr><th>IP</th><th>Place</th><th class="n">Views</th><th class="n">Waters</th><th>Last</th></tr></thead><tbody id="ips"></tbody></table></div></section>
-      <section class="wide"><h2>Recent views</h2><div class="scroll"><table><thead><tr><th>When</th><th>Waterbody</th><th></th><th>IP</th><th>Place</th></tr></thead><tbody id="recent"></tbody></table></div></section>
+      <section class="wide"><h2>By device</h2>
+        <div class="scroll"><table><thead><tr><th>Device</th><th>Type</th><th>Place</th><th class="n">Views</th><th class="n">Waters</th><th class="n">IPs</th><th>First</th><th>Last</th></tr></thead><tbody id="devs"></tbody></table></div>
+        <p class="mute small">A device is one browser on one phone or computer: a random code it keeps, not anything about the person.
+          Private windows, cleared browser data, and Safari after about a week without a visit start a new one.
+          Views from before device grouping (version 1.78) have no device and only show under IP.</p></section>
+      <section><h2>Most viewed</h2><div class="scroll"><table><thead><tr><th>Waterbody</th><th></th><th class="n">Views</th><th class="n">Devices</th><th>Last</th></tr></thead><tbody id="top"></tbody></table></div></section>
+      <section><h2>By IP address</h2><div class="scroll"><table><thead><tr><th>IP</th><th>Place</th><th class="n">Views</th><th class="n">Devices</th><th>Last</th></tr></thead><tbody id="ips"></tbody></table></div></section>
+      <section class="wide"><h2>Recent views</h2><div class="scroll"><table><thead><tr><th>When</th><th>Waterbody</th><th></th><th>Device</th><th>IP</th><th>Place</th></tr></thead><tbody id="recent"></tbody></table></div></section>
       <section class="wide offline-box">
         <h2>Use without internet (this device)</h2>
         <p id="offStatus">Checking…</p>
@@ -117,15 +125,18 @@ const fmt = n => (n ?? 0).toLocaleString();
 const when = ts => new Date(ts).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
 const place = r => [r.city, r.region, r.country].filter(Boolean).join(', ');
 const kindTag = k => k === 'streams' ? 'stream' : 'lake';
-let pw = sessionStorage.getItem('mtTrackPw') || '', only = {};   // only: {ip} or {wid, name}
-let notes = {};   // ip -> nickname, stored in the tracker so every device sees them
-const nick = ip => notes[ip] ? `<span class="nick">${esc(notes[ip])}</span>` : '';
+let pw = sessionStorage.getItem('mtTrackPw') || '', only = {};   // only: {ip}, {dev, label} or {wid, name}
+let notes = {};   // IP or device ID -> nickname, stored in the tracker so every device sees them
+const nick = k => notes[k] ? `<span class="nick">${esc(notes[k])}</span>` : '';
+const ME = (() => { try { return localStorage.getItem('mtDev'); } catch { return null; } })();   // this browser's device ID
+const me = k => k && k === ME ? '<span class="me" title="The browser you are using now">this device</span>' : '';
 
 async function load() {
   if (!TRACK_URL) { $('err').textContent = 'Tracking is not connected yet (TRACK_URL is empty).'; return; }
   const q = new URLSearchParams({days: $('days').value});
   if ($('kind').value) q.set('kind', $('kind').value);
   if (only.ip) q.set('ip', only.ip);
+  if (only.dev) q.set('dev', only.dev);
   if (only.wid) q.set('wid', only.wid);
   let r;
   try { r = await fetch(`${TRACK_URL}/stats?${q}`, {headers: {Authorization: 'Bearer ' + pw}, cache: 'no-store'}); }
@@ -141,9 +152,12 @@ async function load() {
 function render(d) {
   notes = d.notes || {};
   $('stamp').textContent = 'Updated ' + when(Date.now());
+  const newWorker = Array.isArray(d.devs);   // a tracker from before device grouping sends no devices
   $('tViews').textContent = fmt(d.totals.views); $('tIps').textContent = fmt(d.totals.ips); $('tWaters').textContent = fmt(d.totals.waters);
-  $('chips').innerHTML = only.ip || only.wid
-    ? `<span class="chip">Only ${esc(only.ip || only.name)}${only.ip ? nick(only.ip) : ''} <button type="button" id="clear" aria-label="Show everything">✕</button></span>` : '';
+  $('tDevs').textContent = newWorker ? fmt(d.totals.devs) : '–';
+  const key = only.ip || only.dev;
+  $('chips').innerHTML = key || only.wid
+    ? `<span class="chip">Only ${esc(only.ip || only.label || only.name)}${key ? nick(key) + me(only.dev) : ''} <button type="button" id="clear" aria-label="Show everything">✕</button></span>` : '';
   if ($('clear')) $('clear').onclick = () => { only = {}; load(); };
 
   const days = d.daily.slice().reverse(), max = Math.max(1, ...days.map(x => x.views));
@@ -153,20 +167,23 @@ function render(d) {
 
   const water = r => `<button type="button" class="pick" data-wid="${esc(r.wid)}" data-name="${esc(r.name)}">${esc(r.name || r.wid)}</button>`;
   const ip = r => `<button type="button" class="pick" data-ip="${esc(r.ip)}">${esc(r.ip || '?')}</button>${nick(r.ip)}`;
-  const edit = r => r.ip ? `<button type="button" class="edit" data-note="${esc(r.ip)}" title="${notes[r.ip] ? 'Change' : 'Add a'} nickname for ${esc(r.ip)}" aria-label="Nickname for ${esc(r.ip)}">✎</button>` : '';
-  $('top').innerHTML = d.top.map(r => `<tr><td class="name">${water(r)}</td><td class="mute">${kindTag(r.kind)}</td><td class="n">${fmt(r.views)}</td><td class="n">${fmt(r.ips)}</td><td>${when(r.last)}</td></tr>`).join('')
-    || '<tr><td colspan="5" class="mute">Nothing in this range</td></tr>';
-  $('ips').innerHTML = d.ips.map(r => `<tr><td>${ip(r)}${edit(r)}</td><td>${esc(place(r))}</td><td class="n">${fmt(r.views)}</td><td class="n">${fmt(r.waters)}</td><td>${when(r.last)}</td></tr>`).join('')
-    || '<tr><td colspan="5" class="mute">Nothing in this range</td></tr>';
-  $('recent').innerHTML = d.recent.map(r => `<tr><td>${when(r.ts)}</td><td class="name">${water(r)}</td><td class="mute">${kindTag(r.kind)}</td><td>${ip(r)}</td><td>${esc(place(r))}</td></tr>`).join('')
-    || '<tr><td colspan="5" class="mute">Nothing in this range</td></tr>';
+  // a device shows as its nickname if it has one, else the end of its random code
+  const dev = r => r.dev ? `<button type="button" class="pick" data-dev="${esc(r.dev)}" data-label="${esc(r.label)}">${notes[r.dev] ? `<span class="nick" style="margin-left:0">${esc(notes[r.dev])}</span>` : esc(r.dev.slice(-6))}</button>${me(r.dev)}` : '<span class="mute">–</span>';
+  const edit = k => k ? `<button type="button" class="edit" data-note="${esc(k)}" title="${notes[k] ? 'Change' : 'Add a'} nickname" aria-label="Nickname for ${esc(k)}">✎</button>` : '';
+  const none = n => `<tr><td colspan="${n}" class="mute">Nothing in this range</td></tr>`;
+  $('devs').innerHTML = !newWorker ? '<tr><td colspan="8" class="mute">The tracker needs updating to group by device: paste the new worker.js into Cloudflare and deploy (see SETUP.md).</td></tr>'
+    : d.devs.map(r => `<tr><td>${dev(r)}${edit(r.dev)}</td><td>${esc(r.label || '')}</td><td>${esc(place(r))}</td><td class="n">${fmt(r.views)}</td><td class="n">${fmt(r.waters)}</td><td class="n">${fmt(r.ips)}</td><td>${when(r.first)}</td><td>${when(r.last)}</td></tr>`).join('') || none(8);
+  $('top').innerHTML = d.top.map(r => `<tr><td class="name">${water(r)}</td><td class="mute">${kindTag(r.kind)}</td><td class="n">${fmt(r.views)}</td><td class="n">${newWorker ? fmt(r.devs) : '–'}</td><td>${when(r.last)}</td></tr>`).join('') || none(5);
+  $('ips').innerHTML = d.ips.map(r => `<tr><td>${ip(r)}${edit(r.ip)}</td><td>${esc(place(r))}</td><td class="n">${fmt(r.views)}</td><td class="n">${newWorker ? fmt(r.devs) : '–'}</td><td>${when(r.last)}</td></tr>`).join('') || none(5);
+  $('recent').innerHTML = d.recent.map(r => `<tr><td>${when(r.ts)}</td><td class="name">${water(r)}</td><td class="mute">${kindTag(r.kind)}</td><td>${dev(r)}${r.label ? ` <span class="mute">${esc(r.label)}</span>` : ''}</td><td>${ip(r)}</td><td>${esc(place(r))}</td></tr>`).join('') || none(6);
 }
 
-async function setNote(ip) {
-  const v = prompt(`Nickname for ${ip} (e.g. "Me - phone"). Leave empty to remove it.`, notes[ip] || '');
+async function setNote(k) {
+  const isDev = k.startsWith('d-');
+  const v = prompt(`Nickname for ${isDev ? 'device ' + k.slice(-6) + (k === ME ? ' (this device)' : '') : k} (e.g. "Me - phone"). Leave empty to remove it.`, notes[k] || '');
   if (v === null) return;
   let r;
-  try { r = await fetch(`${TRACK_URL}/note`, {method: 'POST', headers: {Authorization: 'Bearer ' + pw, 'Content-Type': 'application/json'}, body: JSON.stringify({ip, note: v.trim()})}); }
+  try { r = await fetch(`${TRACK_URL}/note`, {method: 'POST', headers: {Authorization: 'Bearer ' + pw, 'Content-Type': 'application/json'}, body: JSON.stringify(isDev ? {dev: k, note: v.trim()} : {ip: k, note: v.trim()})}); }
   catch { alert('Could not reach the tracker.'); return; }
   if (r.status === 404) { alert('The tracker needs updating before nicknames can be saved: paste the new worker.js into Cloudflare and deploy (see SETUP.md).'); return; }
   if (!r.ok) { alert(`Could not save the nickname (tracker error ${r.status}).`); return; }
@@ -176,7 +193,9 @@ async function setNote(ip) {
 document.addEventListener('click', e => {
   const n = e.target.closest('.edit'); if (n) { setNote(n.dataset.note); return; }
   const b = e.target.closest('.pick'); if (!b) return;
-  only = b.dataset.ip !== undefined ? {ip: b.dataset.ip} : {wid: b.dataset.wid, name: b.dataset.name || b.dataset.wid};
+  only = b.dataset.ip !== undefined ? {ip: b.dataset.ip}
+    : b.dataset.dev !== undefined ? {dev: b.dataset.dev, label: notes[b.dataset.dev] ? '' : `device ${b.dataset.dev.slice(-6)} (${b.dataset.label})`}
+    : {wid: b.dataset.wid, name: b.dataset.name || b.dataset.wid};
   load(); scrollTo({top: 0, behavior: 'smooth'});
 });
 /* ---------- offline use on this device (sw.js at the site root does the saving) ---------- */
