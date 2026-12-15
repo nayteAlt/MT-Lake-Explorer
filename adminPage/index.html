@@ -117,6 +117,10 @@ td.name{white-space:normal}
       <section><h2>Most viewed</h2><div class="scroll"><table><thead><tr><th>Waterbody</th><th></th><th class="n">Views</th><th class="n">Devices</th><th>Last</th></tr></thead><tbody id="top"></tbody></table></div></section>
       <section><h2>By IP address</h2><div class="scroll"><table><thead><tr><th>IP</th><th>Place</th><th class="n">Views</th><th class="n">Devices</th><th>Last</th></tr></thead><tbody id="ips"></tbody></table></div></section>
       <section class="wide"><h2>Recent views</h2><div class="scroll"><table><thead><tr><th>When</th><th>Waterbody</th><th></th><th>Device</th><th>IP</th><th>Place</th></tr></thead><tbody id="recent"></tbody></table></div></section>
+      <section class="wide"><h2>Shared notes</h2>
+        <div class="scroll"><table><thead><tr><th>When</th><th>Waterbody</th><th></th><th>Author</th><th>Note</th><th>IP</th><th></th></tr></thead><tbody id="shared"></tbody></table></div>
+        <p class="mute small">Notes people shared from the phone home-screen app; every app user sees them. Delete removes one for everyone
+          (the author still has their own copy on their phone and could share it again).</p></section>
       <section class="wide offline-box">
         <h2>Use without internet (this device)</h2>
         <p id="offStatus">Checking…</p>
@@ -167,7 +171,30 @@ async function load() {
   $('login').hidden = true; $('app').hidden = false;
   render(await r.json());
   offlineStatus();
+  loadSharedNotes();
 }
+
+/* ---------- shared notes (from the phone app): see and delete ---------- */
+async function loadSharedNotes() {
+  let r;
+  try { r = await fetch(`${TRACK_URL}/shared/all`, {headers: {Authorization: 'Bearer ' + pw}, cache: 'no-store'}); }
+  catch { $('shared').innerHTML = '<tr><td colspan="7" class="mute">Could not reach the tracker.</td></tr>'; return; }
+  if (r.status === 404) { $('shared').innerHTML = '<tr><td colspan="7" class="mute">The tracker needs updating for shared notes: paste the new worker.js into Cloudflare and deploy (see SETUP.md).</td></tr>'; return; }
+  if (!r.ok) { $('shared').innerHTML = `<tr><td colspan="7" class="mute">Tracker error ${r.status}</td></tr>`; return; }
+  const {notes} = await r.json();
+  $('shared').innerHTML = notes.map(n => `<tr><td>${when(n.ts)}</td><td class="name">${esc(n.name || n.wid)}</td><td class="mute">${kindTag(n.kind)}</td>
+    <td>${esc(n.author)}</td><td style="white-space:pre-wrap;min-width:16em">${esc(n.note)}</td><td>${esc(n.ip || '')}</td>
+    <td><button type="button" class="delShared" data-kind="${esc(n.kind)}" data-wid="${esc(n.wid)}" data-oid="${esc(n.oid)}" data-author="${esc(n.author)}">Delete</button></td></tr>`).join('')
+    || '<tr><td colspan="7" class="mute">No shared notes yet</td></tr>';
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('.delShared'); if (!b) return;
+  if (!confirm(`Delete ${b.dataset.author}'s shared note for everyone?`)) return;
+  const r = await fetch(`${TRACK_URL}/shared/del`, {method: 'POST', headers: {Authorization: 'Bearer ' + pw, 'Content-Type': 'application/json'},
+    body: JSON.stringify({kind: b.dataset.kind, wid: b.dataset.wid, oid: b.dataset.oid})}).catch(() => null);
+  if (!r || !r.ok) { alert('Could not delete it' + (r ? ` (tracker error ${r.status})` : '') + '.'); return; }
+  loadSharedNotes();
+});
 
 function render(d) {
   notes = d.notes || {};
