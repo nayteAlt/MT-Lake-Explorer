@@ -1,5 +1,6 @@
 /* Offline support for mt-lakes.com (a service worker).
-   - Only runs on devices where offline use was turned on from the password-protected /adminPage page.
+   - Runs in the home-screen app by default (1.86), and on devices where offline use was turned on from the
+     password-protected /adminPage page.
      Then it saves the pages and all lake and stream data (about 12 MB) so the app works with no signal.
    - Pages and data open straight from the saved copy, with no wait for the internet (1.82). All of one version is
      saved together, so the pages and data files always match each other.
@@ -8,7 +9,7 @@
      takes over when the app is next opened from closed, or right away when the "Refresh" button the page shows is
      tapped.
    - Map imagery (tiles*): saved as you look at it, or all at once with "Download detailed maps" on the page. */
-const VERSION = '2adeaa6e8db9';
+const VERSION = '07494b979fd5';
 const CORE = 'core-' + VERSION, MAPS = 'maps';
 const CORE_FILES = [
   '/', '/streams/', '/manifest.webmanifest',

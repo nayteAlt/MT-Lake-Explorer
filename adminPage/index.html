@@ -127,7 +127,8 @@ td.name{white-space:normal}
           <button type="button" id="offDrop" hidden>Remove saved maps</button>
           <button type="button" id="offOff" hidden>Turn off offline use</button>
         </div>
-        <p class="mute">Only devices turned on here save the site; visitors just use it online. Once on, the lakes and streams
+        <p class="mute">It is on by default in the home-screen app; in a browser tab it's only on for devices turned on here,
+          so web visitors just use it online. Detailed maps are only saved in full from here. Once on, the lakes and streams
           pages and all their data (about 12 MB) are saved and kept up to date whenever the device is online.
           To use it like an app, add mt-lakes.com to the home screen: on iPhone, open it in Safari, tap Share then
           <b>Add to Home Screen</b> (on iPhone it must be on the Home Screen, or Safari may clear the saved copy after
@@ -266,7 +267,7 @@ $('offOn').onclick = async () => {
 };
 $('offOff').onclick = async () => {
   if (!confirm('Turn off offline use on this device? This removes the saved pages, data and maps from it.')) return;
-  localStorage.removeItem('mtOffline');
+  localStorage.setItem('mtOffline', '0');   // '0', not removed: the home-screen app would turn it back on by default
   const reg = await swReg(); if (reg) await reg.unregister();
   for (const k of await caches.keys()) if (k === 'maps' || k.startsWith('core-')) await caches.delete(k);
   offlineStatus();
