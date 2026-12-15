@@ -4,7 +4,7 @@
    - Pages and data: fetched fresh when online (falls back to the saved copy after a few seconds or when offline).
    - Map imagery (tiles*): saved as you look at it, or all at once with "Download detailed maps" on the page.
    VERSION is rewritten by update_all.py whenever site files change, so phones re-save the new data. */
-const VERSION = '980442620ad8';
+const VERSION = 'b5ad88869afd';
 const CORE = 'core-' + VERSION, MAPS = 'maps';
 const CORE_FILES = [
   '/', '/streams/', '/manifest.webmanifest',
