@@ -137,7 +137,7 @@ tr.sub td:first-child{padding-left:26px}
       <section class="wide"><h2>Views per day</h2><div class="days" id="daysChart"></div><div class="daysx" id="daysX"></div></section>
       <section class="wide"><h2>By device</h2>
         <label class="mute small" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" id="grpDev" checked>
-          Group likely-same devices <span title="Some browsers wipe the device ID when they close (private windows, privacy browsers, in-app browsers), so one phone can show as several. IDs are grouped when they have the same device type, share an IP address, and the newer one first appears after the older one was last seen.">ⓘ</span></label>
+          Group likely-same devices <span title="Some browsers wipe the device ID when they close (private windows, privacy browsers, in-app browsers), so one phone can show as several. IDs are grouped when they have the same device type and device details (screen, time zone, language, versions no older), share an IP address or the same network provider in the same city, and the newer one first appears after the older one was last seen. Views from before 2.06 have no details and need a shared IP address.">ⓘ</span></label>
         <div class="scroll"><table><thead><tr><th>Device</th><th>Type</th><th>Place</th><th class="n">Views</th><th class="n">Waters</th><th class="n">IPs</th><th>First</th><th>Last</th></tr></thead><tbody id="devs"></tbody></table></div>
         <p class="mute small">A device is one browser on one phone or computer: a random code it keeps, not anything about the person.
           Private windows, cleared browser data, and Safari after about a week without a visit start a new one.
@@ -301,7 +301,7 @@ function render(d) {
   const dev = r => r.dev ? `<button type="button" class="pick" data-dev="${esc(r.dev)}" data-label="${esc(r.label)}">${notes[r.dev] ? `<span class="nick" style="margin-left:0">${esc(notes[r.dev])}</span>` : esc(r.dev.slice(-6))}</button>${me(r.dev)}` : '<span class="mute">–</span>';
   const edit = k => k ? `<button type="button" class="edit" data-note="${esc(k)}" title="${notes[k] ? 'Change' : 'Add a'} nickname" aria-label="Nickname for ${esc(k)}">✎</button>` : '';
   const none = n => `<tr><td colspan="${n}" class="mute">Nothing in this range</td></tr>`;
-  const devRow = (r, cls = '') => `<tr class="${cls}"><td>${dev(r)}${edit(r.dev)}</td><td>${esc(r.label || '')}</td><td>${esc(place(r))}</td><td class="n">${fmt(r.views)}</td><td class="n">${fmt(r.waters)}</td><td class="n">${fmt(r.ips)}</td><td>${when(r.first)}</td><td>${when(r.last)}</td></tr>`;
+  const devRow = (r, cls = '') => `<tr class="${cls}"><td>${dev(r)}${edit(r.dev)}</td><td>${esc(r.label || '')}${devDetails(r)}</td><td>${esc(place(r))}</td><td class="n">${fmt(r.views)}</td><td class="n">${fmt(r.waters)}</td><td class="n">${fmt(r.ips)}</td><td>${when(r.first)}</td><td>${when(r.last)}</td></tr>`;
   const groups = $('grpDev').checked ? devGroups(d) : d.devs.map(r => [r]);
   groups.sort((a, b) => b.reduce((n, r) => n + r.views, 0) - a.reduce((n, r) => n + r.views, 0));
   $('devs').innerHTML = !newWorker ? '<tr><td colspan="8" class="mute">The tracker needs updating to group by device: paste the new worker.js into Cloudflare and deploy (see SETUP.md).</td></tr>'
@@ -311,7 +311,7 @@ function render(d) {
       const open = openGroups.has(g[0].dev);
       return `<tr class="grp"><td><button type="button" class="tog" data-g="${esc(g[0].dev)}" aria-expanded="${open}">${open ? '▾' : '▸'}</button>${nk
         ? `<span class="nick" style="margin-left:0">${esc(nk)}</span>` : `<b>${esc(last.dev.slice(-6))}</b>`}<span class="grpTag">probably one device · ${g.length} IDs</span></td>
-        <td>${esc(last.label || '')}</td><td>${esc(place(last))}</td><td class="n">${fmt(g.reduce((n, r) => n + r.views, 0))}</td>
+        <td>${esc(last.label || '')}${devDetails(last)}</td><td>${esc(place(last))}</td><td class="n">${fmt(g.reduce((n, r) => n + r.views, 0))}</td>
         <td class="n" title="At least this many; some may be the same">≥${fmt(Math.max(...g.map(r => r.waters)))}</td><td class="n">${fmt(ips.size)}</td>
         <td>${when(g[0].first)}</td><td>${when(last.last)}</td></tr>` + (open ? g.map(r => devRow(r, 'sub')).join('') : '');
     }).join('') || none(8);
@@ -325,15 +325,34 @@ function render(d) {
    seen before this one was first seen. The time rule keeps apart different people on the same IP at the same time
    (phones on a mobile network often share one). */
 const openGroups = new Set();
+/* 2.06: device details from the tracker (prof "390x844@3|America/Denver|en-US|c6|t5", OS/browser versions, network) */
+const split = v => v == null || v === '' ? [] : String(v).split(',');
+const ver = v => v == null ? null : String(v).split('.').map(Number);
+const verCmp = (a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] || 0) - (b[i] || 0); if (d) return d; } return 0; };
+const verRange = (x, y) => [ver(x), ver(y)].filter(Boolean).sort(verCmp);   // [lowest, highest] seen
+function devDetails(r) {
+  const [scr, tz, lang] = String(r.prof || '').split('|'), [, osHi] = verRange(r.osv0, r.osv), [, brHi] = verRange(r.brv0, r.brv);
+  const bits = [osHi && 'OS ' + osHi.join('.'), brHi && 'browser ' + brHi.join('.'), scr && scr.replace('x', '×'), tz, lang, split(r.nets).join(' / ')].filter(Boolean);
+  return bits.length ? `<br><small class="mute">${esc(bits.join(' · '))}</small>` : '';
+}
 function devGroups(d) {
   const ipsOf = {};   // a tracker before iplist: fall back to the IPs seen in recent views
   for (const v of d.recent) if (v.dev) (ipsOf[v.dev] ||= new Set()).add(v.ip);
-  const devs = d.devs.map(r => ({...r, ipset: r.iplist != null ? String(r.iplist).split(',') : [...(ipsOf[r.dev] || [])]}))
-    .sort((a, b) => a.first - b.first);
+  const devs = d.devs.map(r => ({...r, ipset: r.iplist != null ? split(r.iplist) : [...(ipsOf[r.dev] || [])],
+    nets: split(r.nets), cities: split(r.cities), os: verRange(r.osv0, r.osv), br: verRange(r.brv0, r.brv)})).sort((a, b) => a.first - b.first);
+  // could the newer ID r be the same device as the older one t?
+  const same = (t, r) => {
+    if (!r.label || t.label !== r.label || t.last > r.first) return false;
+    const sharedIp = t.ipset.some(ip => r.ipset.includes(ip));
+    if (!t.prof || !r.prof) return sharedIp;                      // no details (views before 2.06): shared IP needed
+    if (t.prof !== r.prof) return false;                          // different screen, time zone, language ...
+    if (t.os.length && r.os.length && verCmp(r.os[0], t.os[t.os.length - 1]) < 0) return false;   // versions only go up
+    if (t.br.length && r.br.length && verCmp(r.br[0], t.br[t.br.length - 1]) < 0) return false;
+    return sharedIp || (t.nets.some(n => r.nets.includes(n)) && t.cities.some(c => r.cities.includes(c)));   // or same provider + city
+  };
   const groups = [];
   for (const r of devs) {
-    const fits = groups.filter(g => { const tail = g[g.length - 1];
-      return r.label && tail.label === r.label && tail.last <= r.first && g.some(x => x.ipset.some(ip => r.ipset.includes(ip))); });
+    const fits = groups.filter(g => same(g[g.length - 1], r));
     fits.length === 1 ? fits[0].push(r) : groups.push([r]);   // two or more could fit: can't tell whose it is, so leave it alone
   }
   return groups;
