@@ -121,6 +121,10 @@ td.name{white-space:normal}
         <div class="scroll"><table><thead><tr><th>When</th><th>Waterbody</th><th></th><th>Author</th><th>Note</th><th>IP</th><th></th></tr></thead><tbody id="shared"></tbody></table></div>
         <p class="mute small">Notes people shared from the phone home-screen app; every app user sees them. Delete removes one for everyone
           (the author still has their own copy on their phone and could share it again).</p></section>
+      <section class="wide"><h2>Cloud tags</h2>
+        <div class="scroll"><table><thead><tr><th>When</th><th>Waterbody</th><th></th><th>Tag</th><th>Author</th><th>IP</th><th></th></tr></thead><tbody id="tagRows"></tbody></table></div>
+        <p class="mute small">Tags people added from the phone home-screen app, one row per person per tag. Delete removes that person's tag;
+          the tag stays on the waterbody while anyone else has added it too.</p></section>
       <section class="wide offline-box">
         <h2>Use without internet (this device)</h2>
         <p id="offStatus">Checking…</p>
@@ -171,8 +175,30 @@ async function load() {
   $('login').hidden = true; $('app').hidden = false;
   render(await r.json());
   offlineStatus();
-  loadSharedNotes();
+  loadSharedNotes(); loadTags();
 }
+
+/* ---------- cloud tags (from the phone app): see and delete ---------- */
+async function loadTags() {
+  let r;
+  try { r = await fetch(`${TRACK_URL}/tags/all`, {headers: {Authorization: 'Bearer ' + pw}, cache: 'no-store'}); }
+  catch { $('tagRows').innerHTML = '<tr><td colspan="7" class="mute">Could not reach the tracker.</td></tr>'; return; }
+  if (r.status === 404) { $('tagRows').innerHTML = '<tr><td colspan="7" class="mute">The tracker needs updating for tags: paste the new worker.js into Cloudflare and deploy (see SETUP.md).</td></tr>'; return; }
+  if (!r.ok) { $('tagRows').innerHTML = `<tr><td colspan="7" class="mute">Tracker error ${r.status}</td></tr>`; return; }
+  const {tags} = await r.json();
+  $('tagRows').innerHTML = tags.map(t => `<tr><td>${when(t.ts)}</td><td class="name">${esc(t.name || t.wid)}</td><td class="mute">${kindTag(t.kind)}</td>
+    <td>${esc(t.tag)}</td><td>${esc(t.author)}</td><td>${esc(t.ip || '')}</td>
+    <td><button type="button" class="delTag" data-kind="${esc(t.kind)}" data-wid="${esc(t.wid)}" data-tag="${esc(t.tag)}" data-oid="${esc(t.oid)}" data-author="${esc(t.author)}">Delete</button></td></tr>`).join('')
+    || '<tr><td colspan="7" class="mute">No tags yet</td></tr>';
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('.delTag'); if (!b) return;
+  if (!confirm(`Delete ${b.dataset.author}'s tag "${b.dataset.tag}"?`)) return;
+  const r = await fetch(`${TRACK_URL}/tags/del`, {method: 'POST', headers: {Authorization: 'Bearer ' + pw, 'Content-Type': 'application/json'},
+    body: JSON.stringify({kind: b.dataset.kind, wid: b.dataset.wid, tag: b.dataset.tag, oid: b.dataset.oid})}).catch(() => null);
+  if (!r || !r.ok) { alert('Could not delete it' + (r ? ` (tracker error ${r.status})` : '') + '.'); return; }
+  loadTags();
+});
 
 /* ---------- shared notes (from the phone app): see and delete ---------- */
 async function loadSharedNotes() {
