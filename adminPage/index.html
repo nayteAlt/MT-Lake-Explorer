@@ -157,7 +157,6 @@ tr.sub td:first-child{padding-left:26px}
         <form class="codes" id="codesForm">
           <label>Read-only code <small class="mute">(sees shared notes and tags)</small><input type="text" id="codeRo" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
           <label>Read/write code <small class="mute">(also shares notes and adds or removes tags)</small><input type="text" id="codeRw" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-          <label>Admin code <small class="mute">(read/write, and can remove anyone's tags)</small><input type="text" id="codeAd" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
           <div><button class="primary">Save codes</button> <span id="codesState" class="mute small" aria-live="polite"></span></div>
         </form>
         <p class="mute small">Give these to the people who should use the app features; they enter one under "Member code" on this page's
@@ -221,15 +220,15 @@ async function loadCodes() {
   const r = await fetch(`${TRACK_URL}/member/codes`, {headers: {Authorization: 'Bearer ' + pw}, cache: 'no-store'}).catch(() => null);
   if (!r || !r.ok) { $('codesState').textContent = !r ? 'Could not reach the tracker.' : r.status === 404
     ? 'The tracker needs updating for member codes: paste the new worker.js into Cloudflare and deploy.' : `Tracker error ${r.status}`; return; }
-  const c = await r.json(); $('codeRo').value = c.ro; $('codeRw').value = c.rw; $('codeAd').value = c.ad || '';
-  $('codesState').textContent = c.ro || c.rw || c.ad ? '' : 'No codes set yet: nobody can use the app features until you set one.';
+  const c = await r.json(); $('codeRo').value = c.ro; $('codeRw').value = c.rw;
+  $('codesState').textContent = c.ro || c.rw ? '' : 'No codes set yet: nobody can use the app features until you set one.';
 }
 $('codesForm').onsubmit = async e => {
   e.preventDefault();
   if (!confirm('Save these codes? Phones unlocked with a code you changed will lock until unlocked with the new one.')) return;
   $('codesState').textContent = 'Saving…';
   const r = await fetch(`${TRACK_URL}/member/codes`, {method: 'POST', headers: {Authorization: 'Bearer ' + pw, 'Content-Type': 'application/json'},
-    body: JSON.stringify({ro: $('codeRo').value, rw: $('codeRw').value, ad: $('codeAd').value})}).catch(() => null);
+    body: JSON.stringify({ro: $('codeRo').value, rw: $('codeRw').value})}).catch(() => null);
   const d = r ? await r.json().catch(() => ({})) : {};
   $('codesState').textContent = r && r.ok ? 'Saved.' : `Not saved: ${d.error || (r ? 'tracker error ' + r.status : 'could not reach the tracker')}.`;
 };
@@ -477,7 +476,7 @@ const MEMBER_URL = /(^|\.)mt-lakes\.com$/.test(location.hostname) ? TRACK_URL : 
 function memState() {
   let m = null; try { m = JSON.parse(localStorage.getItem('mtMember') || 'null'); } catch {}
   $('memLock').hidden = !m;
-  if (m) { $('memState').innerHTML = `This device is unlocked (<b>${m.level === 'admin' ? 'admin' : m.level === 'rw' ? 'read/write' : 'read-only'}</b>). <a href="/">Back to the map</a>`;
+  if (m) { $('memState').innerHTML = `This device is unlocked (<b>${m.level === 'rw' ? 'read/write' : 'read-only'}</b>). <a href="/">Back to the map</a>`;
     $('memState').className = 'ok'; }
 }
 $('memberForm').onsubmit = async e => {
