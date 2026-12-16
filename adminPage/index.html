@@ -101,11 +101,11 @@ tr.sub td:first-child{padding-left:26px}
   </form>
   <form class="login member" id="memberForm">
     <h2>Member code</h2>
-    <p id="memState">A member code turns on the extra features of the phone home-screen app (favorites, notes, my location,
-      shared notes and tags) on this phone. Open this page from the app: tap the version number at the bottom 5 times.</p>
+    <p id="memState">A member code turns on the extra features (favorites, notes, my location, shared notes and tags) in this
+      browser or home-screen app. In the app, open this page by tapping the version number at the bottom 5 times.</p>
     <input type="text" id="memCode" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Member code" placeholder="Member code">
-    <button class="primary" id="memUnlock">Unlock this phone</button>
-    <button type="button" id="memLock" hidden>Lock this phone</button>
+    <button class="primary" id="memUnlock">Unlock this device</button>
+    <button type="button" id="memLock" hidden>Lock this device</button>
     <p class="err" id="memErr" role="alert"></p>
   </form>
 
@@ -147,11 +147,11 @@ tr.sub td:first-child{padding-left:26px}
       <section class="wide"><h2>Recent views</h2><div class="scroll"><table><thead><tr><th>When</th><th>Waterbody</th><th></th><th>Device</th><th>IP</th><th>Place</th></tr></thead><tbody id="recent"></tbody></table></div></section>
       <section class="wide"><h2>Shared notes</h2>
         <div class="scroll"><table><thead><tr><th>When</th><th>Waterbody</th><th></th><th>Author</th><th>Note</th><th>IP</th><th></th></tr></thead><tbody id="shared"></tbody></table></div>
-        <p class="mute small">Notes people shared from the phone home-screen app; every app user sees them. Delete removes one for everyone
+        <p class="mute small">Notes people shared from unlocked devices; every member sees them. Delete removes one for everyone
           (the author still has their own copy on their phone and could share it again).</p></section>
       <section class="wide"><h2>Cloud tags</h2>
         <div class="scroll"><table><thead><tr><th>When</th><th>Waterbody</th><th></th><th>Tag</th><th>Author</th><th>IP</th><th></th></tr></thead><tbody id="tagRows"></tbody></table></div>
-        <p class="mute small">Tags people added from the phone home-screen app, one row per person per tag. Delete removes that person's tag;
+        <p class="mute small">Tags people added from unlocked devices, one row per person per tag. Delete removes that person's tag;
           the tag stays on the waterbody while anyone else has added it too.</p></section>
       <section class="wide"><h2>Member codes</h2>
         <form class="codes" id="codesForm">
@@ -471,12 +471,12 @@ $('offDrop').onclick = async () => {
 };
 addEventListener('online', () => $('app').hidden || offlineStatus());
 
-/* member unlock (2.02): saves mtMember = {level, pass} for the map page's home-screen app features */
+/* member unlock (2.02): saves mtMember = {level, pass} for the map page's member features (any browser since 2.07) */
 const MEMBER_URL = /(^|\.)mt-lakes\.com$/.test(location.hostname) ? TRACK_URL : (localStorage.getItem('mtShareTest') || TRACK_URL);
 function memState() {
   let m = null; try { m = JSON.parse(localStorage.getItem('mtMember') || 'null'); } catch {}
   $('memLock').hidden = !m;
-  if (m) { $('memState').innerHTML = `This phone is unlocked (<b>${m.level === 'rw' ? 'read/write' : 'read-only'}</b>). <a href="/">Back to the map</a>`;
+  if (m) { $('memState').innerHTML = `This device is unlocked (<b>${m.level === 'rw' ? 'read/write' : 'read-only'}</b>). <a href="/">Back to the map</a>`;
     $('memState').className = 'ok'; }
 }
 $('memberForm').onsubmit = async e => {
@@ -493,7 +493,7 @@ $('memberForm').onsubmit = async e => {
   $('memUnlock').disabled = false;
 };
 $('memLock').onclick = () => {
-  if (!confirm('Lock the app features on this phone? Favorites and notes stay saved and come back when it is unlocked again.')) return;
+  if (!confirm('Lock the extra features on this device? Favorites and notes stay saved and come back when it is unlocked again.')) return;
   for (const k of ['mtMember', 'mtShared', 'mtTags']) localStorage.removeItem(k);
   location.reload();
 };
