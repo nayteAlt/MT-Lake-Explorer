@@ -42,6 +42,12 @@ button.primary{background:var(--hot);color:#0c1a24}
 .login{max-width:380px;margin:12vh auto;display:grid;gap:12px}
 .login p{margin:0;color:var(--mute)}
 .err{color:#d33}
+#login{margin-bottom:28px}
+.login.member{margin-top:0;padding-top:20px;border-top:1px solid var(--line)}
+.login.member h2{margin:0;font-size:20px}
+.ok{color:#3c9a5f}
+.codes{display:grid;gap:10px;max-width:420px}
+.codes label{display:grid;gap:4px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
 .chip{background:var(--panel);border:2px solid var(--hot);border-radius:999px;padding:4px 6px 4px 14px;display:inline-flex;gap:6px;align-items:center}
 .chip button{min-height:28px;padding:0 8px;border:0;background:none}
@@ -81,6 +87,15 @@ td.name{white-space:normal}
     <input type="password" id="pw" autocomplete="current-password" required aria-label="Password">
     <button class="primary">Open</button>
     <p class="err" id="err" role="alert"></p>
+  </form>
+  <form class="login member" id="memberForm">
+    <h2>Member code</h2>
+    <p id="memState">A member code turns on the extra features of the phone home-screen app (favorites, notes, my location,
+      shared notes and tags) on this phone. Open this page from the app: tap the version number at the bottom 5 times.</p>
+    <input type="text" id="memCode" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Member code" placeholder="Member code">
+    <button class="primary" id="memUnlock">Unlock this phone</button>
+    <button type="button" id="memLock" hidden>Lock this phone</button>
+    <p class="err" id="memErr" role="alert"></p>
   </form>
 
   <main id="app" hidden>
@@ -125,6 +140,15 @@ td.name{white-space:normal}
         <div class="scroll"><table><thead><tr><th>When</th><th>Waterbody</th><th></th><th>Tag</th><th>Author</th><th>IP</th><th></th></tr></thead><tbody id="tagRows"></tbody></table></div>
         <p class="mute small">Tags people added from the phone home-screen app, one row per person per tag. Delete removes that person's tag;
           the tag stays on the waterbody while anyone else has added it too.</p></section>
+      <section class="wide"><h2>Member codes</h2>
+        <form class="codes" id="codesForm">
+          <label>Read-only code <small class="mute">(sees shared notes and tags)</small><input type="text" id="codeRo" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+          <label>Read/write code <small class="mute">(also shares notes and adds or removes tags)</small><input type="text" id="codeRw" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+          <div><button class="primary">Save codes</button> <span id="codesState" class="mute small" aria-live="polite"></span></div>
+        </form>
+        <p class="mute small">Give these to the people who should use the app features; they enter one under "Member code" on this page's
+          sign-in screen, opened from the app. 6 to 64 characters; leave a box empty to turn that level off. Changing a code locks every
+          phone that used the old one the next time it is online, until it is unlocked with the new code.</p></section>
       <section class="wide offline-box">
         <h2>Use without internet (this device)</h2>
         <p id="offStatus">Checking…</p>
@@ -169,14 +193,32 @@ async function load() {
   let r;
   try { r = await fetch(`${TRACK_URL}/stats?${q}`, {headers: {Authorization: 'Bearer ' + pw}, cache: 'no-store'}); }
   catch { $('err').textContent = 'Could not reach the tracker.'; return; }
-  if (r.status === 401) { sessionStorage.removeItem('mtTrackPw'); $('app').hidden = true; $('login').hidden = false; $('err').textContent = 'Wrong password.'; return; }
+  if (r.status === 401) { sessionStorage.removeItem('mtTrackPw'); $('app').hidden = true; $('login').hidden = $('memberForm').hidden = false; $('err').textContent = 'Wrong password.'; return; }
   if (!r.ok) { $('err').textContent = `Tracker error ${r.status}`; return; }
   sessionStorage.setItem('mtTrackPw', pw);
-  $('login').hidden = true; $('app').hidden = false;
+  $('login').hidden = $('memberForm').hidden = true; $('app').hidden = false;
   render(await r.json());
   offlineStatus();
-  loadSharedNotes(); loadTags();
+  loadSharedNotes(); loadTags(); loadCodes();
 }
+
+/* ---------- member codes ---------- */
+async function loadCodes() {
+  const r = await fetch(`${TRACK_URL}/member/codes`, {headers: {Authorization: 'Bearer ' + pw}, cache: 'no-store'}).catch(() => null);
+  if (!r || !r.ok) { $('codesState').textContent = !r ? 'Could not reach the tracker.' : r.status === 404
+    ? 'The tracker needs updating for member codes: paste the new worker.js into Cloudflare and deploy.' : `Tracker error ${r.status}`; return; }
+  const c = await r.json(); $('codeRo').value = c.ro; $('codeRw').value = c.rw;
+  $('codesState').textContent = c.ro || c.rw ? '' : 'No codes set yet: nobody can use the app features until you set one.';
+}
+$('codesForm').onsubmit = async e => {
+  e.preventDefault();
+  if (!confirm('Save these codes? Phones unlocked with a code you changed will lock until unlocked with the new one.')) return;
+  $('codesState').textContent = 'Saving…';
+  const r = await fetch(`${TRACK_URL}/member/codes`, {method: 'POST', headers: {Authorization: 'Bearer ' + pw, 'Content-Type': 'application/json'},
+    body: JSON.stringify({ro: $('codeRo').value, rw: $('codeRw').value})}).catch(() => null);
+  const d = r ? await r.json().catch(() => ({})) : {};
+  $('codesState').textContent = r && r.ok ? 'Saved.' : `Not saved: ${d.error || (r ? 'tracker error ' + r.status : 'could not reach the tracker')}.`;
+};
 
 /* ---------- cloud tags (from the phone app): see and delete ---------- */
 async function loadTags() {
@@ -357,6 +399,34 @@ $('offDrop').onclick = async () => {
   await caches.delete('maps'); offlineStatus();
 };
 addEventListener('online', () => $('app').hidden || offlineStatus());
+
+/* member unlock (2.02): saves mtMember = {level, pass} for the map page's home-screen app features */
+const MEMBER_URL = /(^|\.)mt-lakes\.com$/.test(location.hostname) ? TRACK_URL : (localStorage.getItem('mtShareTest') || TRACK_URL);
+function memState() {
+  let m = null; try { m = JSON.parse(localStorage.getItem('mtMember') || 'null'); } catch {}
+  $('memLock').hidden = !m;
+  if (m) { $('memState').innerHTML = `This phone is unlocked (<b>${m.level === 'rw' ? 'read/write' : 'read-only'}</b>). <a href="/">Back to the map</a>`;
+    $('memState').className = 'ok'; }
+}
+$('memberForm').onsubmit = async e => {
+  e.preventDefault(); $('memErr').textContent = '';
+  const code = $('memCode').value.trim(); if (!code) return;
+  $('memUnlock').disabled = true;
+  try {
+    const r = await fetch(`${MEMBER_URL}/member`, {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify({code})});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || `tracker error ${r.status}`);
+    localStorage.setItem('mtMember', JSON.stringify({level: d.level, pass: d.pass}));
+    $('memCode').value = ''; memState();
+  } catch (err) { $('memErr').textContent = navigator.onLine ? err.message + '.' : 'Unlocking needs internet.'; }
+  $('memUnlock').disabled = false;
+};
+$('memLock').onclick = () => {
+  if (!confirm('Lock the app features on this phone? Favorites and notes stay saved and come back when it is unlocked again.')) return;
+  for (const k of ['mtMember', 'mtShared', 'mtTags']) localStorage.removeItem(k);
+  location.reload();
+};
+memState();
 
 $('login').onsubmit = e => { e.preventDefault(); pw = $('pw').value; $('err').textContent = ''; load(); };
 $('days').onchange = $('kind').onchange = $('refresh').onclick = load;
