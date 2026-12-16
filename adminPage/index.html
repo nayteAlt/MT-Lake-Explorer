@@ -18,10 +18,15 @@
 <script>
 // iPhone's Add to Home Screen remembers the page it was added from. If the home-screen app starts here
 // (opened from its icon, so no page sent it here), go to the lakes map instead. Tapping the version
-// number 5 times inside the app still opens this page, because the map page is then the referrer.
+// number 5 times inside the app still opens this page: it leaves a note (mtToAdmin, the time) in this
+// app window's session storage first (2.04), since home-screen apps don't always pass on a referrer.
 try {
-  if ((navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) && !document.referrer)
+  const tapped = Date.now() - Number(sessionStorage.getItem('mtToAdmin') || 0) < 30000;
+  sessionStorage.removeItem('mtToAdmin');
+  if ((navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) && !document.referrer && !tapped
+      && !sessionStorage.getItem('mtAdminOk'))
     location.replace('/');
+  else sessionStorage.setItem('mtAdminOk', '1');   // so reloading this page (e.g. after unlocking) keeps it open
 } catch {}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
