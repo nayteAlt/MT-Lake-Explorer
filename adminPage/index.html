@@ -16,15 +16,17 @@
 <meta name="apple-mobile-web-app-title" content="MT Lakes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>
-// iPhone's Add to Home Screen remembers the page it was added from. If the home-screen app starts here
-// (opened from its icon, so no page sent it here), go to the lakes map instead. Tapping the version
-// number 5 times inside the app still opens this page: it leaves a note (mtToAdmin, the time) in this
-// app window's session storage first (2.04), since home-screen apps don't always pass on a referrer.
+// iPhone's Add to Home Screen remembers the page it was added from. If the iPhone home-screen app starts here
+// (opened from its icon, so no page sent it here), go to the lakes map instead. Only iPhones/iPads do this
+// (navigator.standalone exists only there); Android home-screen apps always start at the map, so they're never
+// redirected (2.05). Tapping the version number 5 times opens this page as /adminPage/?app=<time> (the number
+// also gets a fresh copy, not one the browser kept), and leaves a note in session storage (2.04); either is enough.
 try {
-  const tapped = Date.now() - Number(sessionStorage.getItem('mtToAdmin') || 0) < 30000;
+  const app = new URLSearchParams(location.search).get('app');
+  const tapped = Math.abs(Date.now() - Number(app || sessionStorage.getItem('mtToAdmin') || 0)) < 60000;
   sessionStorage.removeItem('mtToAdmin');
-  if ((navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) && !document.referrer && !tapped
-      && !sessionStorage.getItem('mtAdminOk'))
+  if (app) history.replaceState(null, '', location.pathname);   // tidy the address
+  if (navigator.standalone === true && !document.referrer && !tapped && !sessionStorage.getItem('mtAdminOk'))
     location.replace('/');
   else sessionStorage.setItem('mtAdminOk', '1');   // so reloading this page (e.g. after unlocking) keeps it open
 } catch {}

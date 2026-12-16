@@ -9,7 +9,7 @@
      takes over when the app is next opened from closed, or right away when the "Refresh" button the page shows is
      tapped.
    - Map imagery (tiles*): saved as you look at it, or all at once with "Download detailed maps" on the page. */
-const VERSION = 'd4a53391d13c';
+const VERSION = '6a658dd3dfe9';
 const CORE = 'core-' + VERSION, MAPS = 'maps';
 const CORE_FILES = [
   '/', '/streams/', '/manifest.webmanifest',
@@ -59,10 +59,10 @@ async function mapsFirst(e) {
 
 // The Administration page is never saved. But a home-screen icon added from it opens it at launch, so with no
 // internet, opening it goes to the saved lakes map instead of an error (a redirect, so the map's own address
-// and data paths are used). When the phone already knows it's offline, that happens without trying.
+// and data paths are used). Only when the page really can't be loaded (2.05: the phone's "offline" flag isn't
+// trusted, so a wrong flag can't keep the page from opening).
 async function adminOrMap(e) {
   const toMap = () => Response.redirect(location.origin + '/', 302);
-  if (!navigator.onLine) return toMap();
   try { return await fetch(e.request); }
   catch (err) { return toMap(); }
 }
