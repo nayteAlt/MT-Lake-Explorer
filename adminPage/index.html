@@ -312,7 +312,7 @@ function render(d) {
       const ips = new Set(g.flatMap(r => r.ipset)), nk = g.map(r => notes[r.dev]).find(Boolean), last = g[g.length - 1];
       const open = openGroups.has(g[0].dev);
       return `<tr class="grp"><td><button type="button" class="tog" data-g="${esc(g[0].dev)}" aria-expanded="${open}">${open ? '▾' : '▸'}</button>${nk
-        ? `<span class="nick" style="margin-left:0">${esc(nk)}</span>` : `<b>${esc(last.dev.slice(-6))}</b>`}<span class="grpTag">probably one device · ${g.length} IDs</span></td>
+        ? `<span class="nick" style="margin-left:0">${esc(nk)}</span>` : `<b>${esc(last.dev.slice(-6))}</b>`}<span class="grpTag">${g.length} IDs</span></td>
         <td>${esc(last.label || '')}${devDetails(last)}</td><td>${esc(place(last))}</td><td class="n">${fmt(g.reduce((n, r) => n + r.views, 0))}</td>
         <td class="n" title="At least this many; some may be the same">≥${fmt(Math.max(...g.map(r => r.waters)))}</td><td class="n">${fmt(ips.size)}</td>
         <td>${when(last.last)}</td><td>${when(g[0].first)}</td></tr>` + (open ? g.map(r => devRow(r, 'sub')).join('') : '');
@@ -395,8 +395,10 @@ function openWater(wid, kind) {
   if (!d) {
     d = document.createElement('dialog'); d.id = 'wDlg';
     d.style.cssText = 'border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:transparent';
-    d.innerHTML = '<iframe title="Waterbody details" style="border:0;width:100%;height:100%;display:block;background:transparent"></iframe>';
-    d.addEventListener('close', () => { d.querySelector('iframe').src = 'about:blank'; });
+    d.innerHTML = '<iframe title="Waterbody details" style="border:0;width:100%;height:100%;display:block;background:transparent;visibility:hidden"></iframe>';
+    /* Hidden until the details page has loaded, so the frame's blank first paint doesn't flash white (2.27). */
+    d.querySelector('iframe').addEventListener('load', e => { if (/[?&]embed=1/.test(e.target.src)) e.target.style.visibility = ''; });
+    d.addEventListener('close', () => { const f = d.querySelector('iframe'); f.style.visibility = 'hidden'; f.src = 'about:blank'; });
     document.body.append(d);
   }
   d.querySelector('iframe').src = `${kind === 'streams' ? '/streams/' : '/'}?open=${encodeURIComponent(wid)}&embed=1`;
