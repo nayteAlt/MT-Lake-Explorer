@@ -9,12 +9,12 @@
      takes over when the app is next opened from closed, or right away when the "Refresh" button the page shows is
      tapped.
    - Map imagery (tiles*): saved as you look at it, or all at once with "Download detailed maps" on the page. */
-const VERSION = '3d4c0aec2b91';
+const VERSION = 'c1b3d3fdde08';
 const CORE = 'core-' + VERSION, MAPS = 'maps';
 const CORE_FILES = [
   '/', '/streams/', '/manifest.webmanifest',
   '/lakes.json', '/meta.json', '/stocking.json', '/surveys.json',
-  '/streams/streams.json', '/streams/meta.json', '/streams/stocking.json', '/streams/surveys.json', '/streams/lines.json',
+  '/streams/streams.json', '/streams/meta.json', '/streams/stocking.json', '/streams/surveys.json', '/streams/lines.json', '/streams/gauges.json',
   '/montana_sat.jpg', '/tiles/index.json', '/tiles2p/index.json', '/tiles3/index.json',
   '/fonts/fonts.css', '/fonts/Barlow-400.woff2', '/fonts/Barlow-500.woff2', '/fonts/Barlow-600.woff2',
   '/fonts/Barlow-700.woff2', '/fonts/Barlow-800.woff2', '/fonts/BarlowSemiCondensed-500.woff2',

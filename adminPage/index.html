@@ -138,7 +138,7 @@ tr.sub td:first-child{padding-left:26px}
       <section class="wide"><h2>By device</h2>
         <label class="mute small" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" id="grpDev" checked>
           Group likely-same devices <span title="Some browsers wipe the device ID when they close (private windows, privacy browsers, in-app browsers), so one phone can show as several. IDs are grouped when they have the same device type and device details (screen, time zone, language, versions no older), share an IP address or the same network provider in the same city, and the newer one first appears after the older one was last seen. Views from before 2.06 have no details and need a shared IP address.">ⓘ</span></label>
-        <div class="scroll"><table><thead><tr><th>Device</th><th>Type</th><th>Place</th><th class="n">Views</th><th class="n">Waters</th><th class="n">IPs</th><th>First</th><th>Last</th></tr></thead><tbody id="devs"></tbody></table></div>
+        <div class="scroll"><table><thead><tr><th>Device</th><th>Type</th><th>Place</th><th class="n">Views</th><th class="n">Waters</th><th class="n">IPs</th><th>Last</th><th>First</th></tr></thead><tbody id="devs"></tbody></table></div>
         <p class="mute small">A device is one browser on one phone or computer: a random code it keeps, not anything about the person.
           Private windows, cleared browser data, and Safari after about a week without a visit start a new one.
           Views from before device grouping (version 1.78) have no device and only show under IP.</p></section>
@@ -295,13 +295,15 @@ function render(d) {
     || '<span class="mute">No views yet</span>';
   $('daysX').innerHTML = days.length ? `<span>${days[0].day}</span><span>${days[days.length - 1].day}</span>` : '';
 
-  const water = r => `<button type="button" class="pick" data-wid="${esc(r.wid)}" data-name="${esc(r.name)}">${esc(r.name || r.wid)}</button>`;
+  // in the single-waterbody view, the waterbody's own name opens its details (2.13); elsewhere it picks that waterbody
+  const water = r => `<button type="button" class="pick" data-wid="${esc(r.wid)}" data-name="${esc(r.name)}" data-kind="${esc(r.kind || 'lakes')}"${
+    only.wid && String(only.wid) === String(r.wid) ? ` title="Open the details of ${esc(r.name || r.wid)}"` : ''}>${esc(r.name || r.wid)}</button>`;
   const ip = r => `<button type="button" class="pick" data-ip="${esc(r.ip)}">${esc(r.ip || '?')}</button>${nick(r.ip)}`;
   // a device shows as its nickname if it has one, else the end of its random code
   const dev = r => r.dev ? `<button type="button" class="pick" data-dev="${esc(r.dev)}" data-label="${esc(r.label)}">${notes[r.dev] ? `<span class="nick" style="margin-left:0">${esc(notes[r.dev])}</span>` : esc(r.dev.slice(-6))}</button>${me(r.dev)}` : '<span class="mute">–</span>';
   const edit = k => k ? `<button type="button" class="edit" data-note="${esc(k)}" title="${notes[k] ? 'Change' : 'Add a'} nickname" aria-label="Nickname for ${esc(k)}">✎</button>` : '';
   const none = n => `<tr><td colspan="${n}" class="mute">Nothing in this range</td></tr>`;
-  const devRow = (r, cls = '') => `<tr class="${cls}"><td>${dev(r)}${edit(r.dev)}</td><td>${esc(r.label || '')}${devDetails(r)}</td><td>${esc(place(r))}</td><td class="n">${fmt(r.views)}</td><td class="n">${fmt(r.waters)}</td><td class="n">${fmt(r.ips)}</td><td>${when(r.first)}</td><td>${when(r.last)}</td></tr>`;
+  const devRow = (r, cls = '') => `<tr class="${cls}"><td>${dev(r)}${edit(r.dev)}</td><td>${esc(r.label || '')}${devDetails(r)}</td><td>${esc(place(r))}</td><td class="n">${fmt(r.views)}</td><td class="n">${fmt(r.waters)}</td><td class="n">${fmt(r.ips)}</td><td>${when(r.last)}</td><td>${when(r.first)}</td></tr>`;
   const groups = $('grpDev').checked ? devGroups(d) : d.devs.map(r => [r]);
   groups.sort((a, b) => b.reduce((n, r) => n + r.views, 0) - a.reduce((n, r) => n + r.views, 0));
   $('devs').innerHTML = !newWorker ? '<tr><td colspan="8" class="mute">The tracker needs updating to group by device: paste the new worker.js into Cloudflare and deploy (see SETUP.md).</td></tr>'
@@ -313,7 +315,7 @@ function render(d) {
         ? `<span class="nick" style="margin-left:0">${esc(nk)}</span>` : `<b>${esc(last.dev.slice(-6))}</b>`}<span class="grpTag">probably one device · ${g.length} IDs</span></td>
         <td>${esc(last.label || '')}${devDetails(last)}</td><td>${esc(place(last))}</td><td class="n">${fmt(g.reduce((n, r) => n + r.views, 0))}</td>
         <td class="n" title="At least this many; some may be the same">≥${fmt(Math.max(...g.map(r => r.waters)))}</td><td class="n">${fmt(ips.size)}</td>
-        <td>${when(g[0].first)}</td><td>${when(last.last)}</td></tr>` + (open ? g.map(r => devRow(r, 'sub')).join('') : '');
+        <td>${when(last.last)}</td><td>${when(g[0].first)}</td></tr>` + (open ? g.map(r => devRow(r, 'sub')).join('') : '');
     }).join('') || none(8);
   $('top').innerHTML = d.top.map(r => `<tr><td class="name">${water(r)}</td><td class="mute">${kindTag(r.kind)}</td><td class="n">${fmt(r.views)}</td><td class="n">${newWorker ? fmt(r.devs) : '–'}</td><td>${when(r.last)}</td></tr>`).join('') || none(5);
   $('ips').innerHTML = d.ips.map(r => `<tr><td>${ip(r)}${edit(r.ip)}</td><td>${esc(place(r))}</td><td class="n">${fmt(r.views)}</td><td class="n">${newWorker ? fmt(r.devs) : '–'}</td><td>${when(r.last)}</td></tr>`).join('') || none(5);
@@ -379,11 +381,29 @@ async function setNote(k) {
 document.addEventListener('click', e => {
   const n = e.target.closest('.edit'); if (n) { setNote(n.dataset.note); return; }
   const b = e.target.closest('.pick'); if (!b) return;
+  if (b.dataset.wid !== undefined && only.wid && String(only.wid) === b.dataset.wid) { openWater(b.dataset.wid, b.dataset.kind); return; }
   only = b.dataset.ip !== undefined ? {ip: b.dataset.ip}
     : b.dataset.dev !== undefined ? {dev: b.dataset.dev, label: notes[b.dataset.dev] ? '' : `device ${b.dataset.dev.slice(-6)} (${b.dataset.label})`}
     : {wid: b.dataset.wid, name: b.dataset.name || b.dataset.wid};
   load(); scrollTo({top: 0, behavior: 'smooth'});
 });
+/* ---------- a waterbody's details, from the map page itself (2.13) ----------
+   The map page opened with ?open=<id>&embed=1 in a full-window frame: it shows just the details window, doesn't count
+   the view, and sends {mtEmbed: 'close'} when its Close button is pressed. */
+function openWater(wid, kind) {
+  let d = $('wDlg');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'wDlg';
+    d.style.cssText = 'border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:transparent';
+    d.innerHTML = '<iframe title="Waterbody details" style="border:0;width:100%;height:100%;display:block;background:transparent"></iframe>';
+    d.addEventListener('close', () => { d.querySelector('iframe').src = 'about:blank'; });
+    document.body.append(d);
+  }
+  d.querySelector('iframe').src = `${kind === 'streams' ? '/streams/' : '/'}?open=${encodeURIComponent(wid)}&embed=1`;
+  d.showModal();
+}
+addEventListener('message', e => { if (e.origin === location.origin && e.data?.mtEmbed === 'close') $('wDlg')?.close(); });
+
 /* ---------- offline use on this device (sw.js at the site root does the saving) ---------- */
 // must match the map in ../index.html: LEVELS[1].v (TILE_V), its grid, and PATCH_V
 const TILE_V = 3, TILE_GRID = 2, PATCH_V = 5;
