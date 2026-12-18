@@ -85,7 +85,7 @@ tr.sub td:first-child{padding-left:26px}
 .edit:hover{color:var(--hotText)}
 .me{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;border:1px solid var(--hot);color:var(--hotText);font-weight:700;font-size:13px;line-height:18px}
 .small{font-size:14px;margin:8px 0 0}
-.offline-box p{margin:4px 0}
+.offline-box p{margin:4px 0}#memberForm{margin-bottom:24px}#offSlot section{background:none;padding:0}#offSlot h2{margin:0 0 4px}
 .offline-box progress{width:100%;max-width:360px;height:10px;vertical-align:middle}
 [hidden]{display:none!important}
 </style>
@@ -108,6 +108,8 @@ tr.sub td:first-child{padding-left:26px}
     <button type="button" id="memLock" hidden>Lock this device</button>
     <p class="err" id="memErr" role="alert"></p>
   </form>
+  <!-- 2.32: the "Use without internet" section is moved here while signed out, so no password is needed to go offline -->
+  <div class="login member" id="offSlot"></div>
 
   <main id="app" hidden>
     <header>
@@ -206,12 +208,12 @@ async function load() {
   let r;
   try { r = await fetch(`${TRACK_URL}/stats?${q}`, {headers: {Authorization: 'Bearer ' + pw}, cache: 'no-store'}); }
   catch { $('err').textContent = 'Could not reach the tracker.'; return; }
-  if (r.status === 401) { sessionStorage.removeItem('mtTrackPw'); $('app').hidden = true; $('login').hidden = $('memberForm').hidden = false; $('err').textContent = 'Wrong password.'; return; }
+  if (r.status === 401) { sessionStorage.removeItem('mtTrackPw'); $('app').hidden = true; $('login').hidden = $('memberForm').hidden = false; placeOffline(false); $('err').textContent = 'Wrong password.'; return; }
   if (!r.ok) { $('err').textContent = `Tracker error ${r.status}`; return; }
   sessionStorage.setItem('mtTrackPw', pw);
   $('login').hidden = $('memberForm').hidden = true; $('app').hidden = false;
   render(await r.json());
-  offlineStatus();
+  placeOffline(true);
   loadSharedNotes(); loadTags(); loadCodes();
 }
 
@@ -491,7 +493,14 @@ $('offDrop').onclick = async () => {
   if (!confirm('Remove the saved detailed maps from this device? The lake and stream data stay saved.')) return;
   await caches.delete('maps'); offlineStatus();
 };
-addEventListener('online', () => $('app').hidden || offlineStatus());
+addEventListener('online', () => offlineStatus());
+// One "Use without internet" section: on the sign-in screen while signed out, in its usual place once signed in.
+const offBox = document.querySelector('.offline-box'), offHome = [offBox.parentNode, offBox.nextSibling];
+function placeOffline(signedIn) {
+  if (signedIn) offHome[0].insertBefore(offBox, offHome[1]); else $('offSlot').append(offBox);
+  $('offSlot').hidden = signedIn; offlineStatus();
+}
+if ($('app').hidden) placeOffline(false);
 
 /* member unlock (2.02): saves mtMember = {level, pass} for the map page's member features (any browser since 2.07) */
 const MEMBER_URL = /(^|\.)mt-lakes\.com$/.test(location.hostname) ? TRACK_URL : (localStorage.getItem('mtShareTest') || TRACK_URL);
