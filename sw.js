@@ -9,10 +9,10 @@
      takes over when the app is next opened from closed, or right away when the "Refresh" button the page shows is
      tapped.
    - Map imagery (tiles*): saved as you look at it, or all at once with "Download detailed maps" on the page. */
-const VERSION = '4053ecbcfb06';
+const VERSION = '6093d69c3fb4';
 const CORE = 'core-' + VERSION, MAPS = 'maps';
 const CORE_FILES = [
-  '/', '/streams/', '/manifest.webmanifest',
+  '/', '/streams/', '/calculator/', '/manifest.webmanifest',
   '/lakes.json', '/meta.json', '/stocking.json', '/surveys.json',
   '/streams/streams.json', '/streams/meta.json', '/streams/stocking.json', '/streams/surveys.json', '/streams/lines.json', '/streams/gauges.json',
   '/montana_sat.jpg', '/tiles/index.json', '/tiles2p/index.json', '/tiles3/index.json',
@@ -40,7 +40,7 @@ self.addEventListener('activate', e => {
 // one saved copy per page or data file, whatever query string or index.html spelling was used
 function coreKey(url) {
   let p = url.pathname.replace(/index\.html$/, '');
-  if (p === '/streams') p = '/streams/';
+  if (p === '/streams' || p === '/calculator') p += '/';
   return new Request(url.origin + p);
 }
 
