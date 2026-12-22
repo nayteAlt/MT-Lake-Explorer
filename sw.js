@@ -9,7 +9,7 @@
      takes over when the app is next opened from closed, or right away when the "Refresh" button the page shows is
      tapped.
    - Map imagery (tiles*): saved as you look at it, or all at once with "Download detailed maps" on the page. */
-const VERSION = '98d2e60dca4b';
+const VERSION = 'f0d4203a718a';
 const CORE = 'core-' + VERSION, MAPS = 'maps';
 const CORE_FILES = [
   '/', '/streams/', '/calculator/', '/manifest.webmanifest',
@@ -49,6 +49,18 @@ async function savedFirst(e, url) {
   return saved || fetch(e.request);          // not saved (or the phone cleared it): use the network
 }
 
+// Hiking trails (2.38): only members' devices ask for this file, so it is kept apart from CORE and not saved for everyone.
+// Saved copy first; the page asks with cache 'reload' once per site version, and then the internet goes first.
+async function trailsFile(e) {
+  const c = await caches.open('trails'), saved = await c.match('/trails.json');
+  if (saved && e.request.cache !== 'reload') return saved;
+  try {
+    const r = await fetch(e.request);
+    if (r.ok) { const copy = r.clone(); e.waitUntil(c.put('/trails.json', copy)); return r; }
+    return saved || r;
+  } catch (err) { if (saved) return saved; throw err; }
+}
+
 async function mapsFirst(e) {
   const hit = await caches.match(e.request);
   if (hit) return hit;
@@ -74,6 +86,7 @@ self.addEventListener('fetch', e => {
     if (e.request.mode === 'navigate') e.respondWith(adminOrMap(e));
     return;
   }
-  if (/^\/tiles[^/]*\/[^/]+\.(webp|jpg)$/.test(url.pathname)) e.respondWith(mapsFirst(e));
+  if (url.pathname === '/trails.json') e.respondWith(trailsFile(e));
+  else if (/^\/tiles[^/]*\/[^/]+\.(webp|jpg)$/.test(url.pathname)) e.respondWith(mapsFirst(e));
   else e.respondWith(savedFirst(e, url));
 });

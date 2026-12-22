@@ -459,7 +459,7 @@ $('offOff').onclick = async () => {
   if (!confirm('Turn off offline use on this device? This removes the saved pages, data and maps from it.')) return;
   localStorage.setItem('mtOffline', '0');   // '0', not removed: the home-screen app would turn it back on by default
   const reg = await swReg(); if (reg) await reg.unregister();
-  for (const k of await caches.keys()) if (k === 'maps' || k.startsWith('core-')) await caches.delete(k);
+  for (const k of await caches.keys()) if (k === 'maps' || k === 'trails' || k.startsWith('core-')) await caches.delete(k);
   offlineStatus();
 };
 $('offMaps').onclick = async () => {
