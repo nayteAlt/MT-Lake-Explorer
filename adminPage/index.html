@@ -71,6 +71,10 @@ th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);white-
 th{position:sticky;top:0;background:var(--panel);color:var(--mute);font-weight:700}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 td.name{white-space:normal}
+.srt{background:none;border:0;padding:0;min-height:0;color:inherit;font:inherit;text-decoration:underline dotted}
+th[aria-sort=descending] .srt,th[aria-sort=ascending] .srt{color:var(--hotText);text-decoration:none}
+th[aria-sort=descending] .srt::after{content:" ▼";font-size:.75em}
+th[aria-sort=ascending] .srt::after{content:" ▲";font-size:.75em}
 .pick{background:none;border:0;padding:0;min-height:0;color:var(--hotText);font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted}
 .days{display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:1px solid var(--line)}
 .days div{flex:1;background:var(--bar);border-radius:2px 2px 0 0;min-height:1px}
@@ -140,12 +144,12 @@ tr.sub td:first-child{padding-left:26px}
       <section class="wide"><h2>By device</h2>
         <label class="mute small" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" id="grpDev" checked>
           Group likely-same devices <span title="Some browsers wipe the device ID when they close (private windows, privacy browsers, in-app browsers), so one phone can show as several. IDs are grouped when they have the same device type and device details (screen, time zone, language, versions no older), share an IP address or the same network provider in the same city, and the newer one first appears after the older one was last seen. Views from before 2.06 have no details and need a shared IP address.">ⓘ</span></label>
-        <div class="scroll"><table><thead><tr><th>Device</th><th>Type</th><th>Place</th><th class="n">Views</th><th class="n">Waters</th><th class="n">IPs</th><th>Last</th><th>First</th></tr></thead><tbody id="devs"></tbody></table></div>
+        <div class="scroll"><table><thead><tr><th>Device</th><th>Type</th><th>Place</th><th data-tbl="devs" data-sort="last"><button type="button" class="srt">Last</button></th><th data-tbl="devs" data-sort="first"><button type="button" class="srt">First</button></th><th class="n" data-tbl="devs" data-sort="views"><button type="button" class="srt">Views</button></th><th class="n">Waters</th><th class="n">IPs</th></tr></thead><tbody id="devs"></tbody></table></div>
         <p class="mute small">A device is one browser on one phone or computer: a random code it keeps, not anything about the person.
           Private windows, cleared browser data, and Safari after about a week without a visit start a new one.
           Views from before device grouping (version 1.78) have no device and only show under IP.</p></section>
       <section><h2>Most viewed</h2><div class="scroll"><table><thead><tr><th>Waterbody</th><th></th><th class="n">Views</th><th class="n">Devices</th><th>Last</th></tr></thead><tbody id="top"></tbody></table></div></section>
-      <section><h2>By IP address</h2><div class="scroll"><table><thead><tr><th>IP</th><th>Place</th><th class="n">Views</th><th class="n">Devices</th><th>Last</th></tr></thead><tbody id="ips"></tbody></table></div></section>
+      <section><h2>By IP address</h2><div class="scroll"><table><thead><tr><th>IP</th><th>Place</th><th data-tbl="ips" data-sort="last"><button type="button" class="srt">Last</button></th><th class="n" data-tbl="ips" data-sort="views"><button type="button" class="srt">Views</button></th><th class="n">Devices</th></tr></thead><tbody id="ips"></tbody></table></div></section>
       <section class="wide"><h2>Recent views</h2><div class="scroll"><table><thead><tr><th>When</th><th>Waterbody</th><th></th><th>Device</th><th>IP</th><th>Place</th></tr></thead><tbody id="recent"></tbody></table></div></section>
       <section class="wide"><h2>Shared notes</h2>
         <div class="scroll"><table><thead><tr><th>When</th><th>Waterbody</th><th></th><th>Author</th><th>Note</th><th>IP</th><th></th></tr></thead><tbody id="shared"></tbody></table></div>
@@ -280,6 +284,20 @@ document.addEventListener('click', async e => {
 });
 
 let lastData = null;
+/* Sorting (2.49): By device and By IP address sort by a date or by views, from their column headings. Newest or most
+   first; the same heading again turns it around. Remembered on this browser. */
+const sorts = {devs: ['views', -1], ips: ['views', -1]};
+try { const s = JSON.parse(localStorage.getItem('mtAdminSort')) || {};
+  for (const t in sorts) if (document.querySelector(`th[data-tbl="${t}"][data-sort="${s[t]?.[0]}"]`)) sorts[t] = [s[t][0], s[t][1] === 1 ? 1 : -1]; } catch {}
+const sortRows = (rows, t, get) => { const [k, dir] = sorts[t]; return rows.sort((a, b) => (get[k](a) - get[k](b)) * dir); };
+document.addEventListener('click', e => {
+  const th = e.target.closest('.srt')?.closest('th'); if (!th) return;
+  const {tbl, sort} = th.dataset, [k, dir] = sorts[tbl];
+  sorts[tbl] = [sort, k === sort ? -dir : -1];
+  try { localStorage.setItem('mtAdminSort', JSON.stringify(sorts)); } catch {}
+  render(lastData); th.closest('.scroll').scrollTop = 0;
+});
+
 function render(d) {
   lastData = d;
   notes = d.notes || {};
@@ -305,9 +323,13 @@ function render(d) {
   const dev = r => r.dev ? `<button type="button" class="pick" data-dev="${esc(r.dev)}" data-label="${esc(r.label)}">${notes[r.dev] ? `<span class="nick" style="margin-left:0">${esc(notes[r.dev])}</span>` : esc(r.dev.slice(-6))}</button>${me(r.dev)}` : '<span class="mute">–</span>';
   const edit = k => k ? `<button type="button" class="edit" data-note="${esc(k)}" title="${notes[k] ? 'Change' : 'Add a'} nickname" aria-label="Nickname for ${esc(k)}">✎</button>` : '';
   const none = n => `<tr><td colspan="${n}" class="mute">Nothing in this range</td></tr>`;
-  const devRow = (r, cls = '') => `<tr class="${cls}"><td>${dev(r)}${edit(r.dev)}</td><td>${esc(r.label || '')}${devDetails(r)}</td><td>${esc(place(r))}</td><td class="n">${fmt(r.views)}</td><td class="n">${fmt(r.waters)}</td><td class="n">${fmt(r.ips)}</td><td>${when(r.last)}</td><td>${when(r.first)}</td></tr>`;
+  const devRow = (r, cls = '') => `<tr class="${cls}"><td>${dev(r)}${edit(r.dev)}</td><td>${esc(r.label || '')}${devDetails(r)}</td><td>${esc(place(r))}</td><td>${when(r.last)}</td><td>${when(r.first)}</td><td class="n">${fmt(r.views)}</td><td class="n">${fmt(r.waters)}</td><td class="n">${fmt(r.ips)}</td></tr>`;
   const groups = $('grpDev').checked ? devGroups(d) : d.devs.map(r => [r]);
-  groups.sort((a, b) => b.reduce((n, r) => n + r.views, 0) - a.reduce((n, r) => n + r.views, 0));
+  // a group counts as last used when its newest ID was, and first used when its oldest was
+  const total = {views: g => g.reduce((n, r) => n + r.views, 0), last: g => Math.max(...g.map(r => r.last)), first: g => Math.min(...g.map(r => r.first))};
+  sortRows(groups, 'devs', total);
+  document.querySelectorAll('th[data-sort]').forEach(th => { const [k, dir] = sorts[th.dataset.tbl];
+    th.setAttribute('aria-sort', th.dataset.sort !== k ? 'none' : dir < 0 ? 'descending' : 'ascending'); });
   $('devs').innerHTML = !newWorker ? '<tr><td colspan="8" class="mute">The tracker needs updating to group by device: paste the new worker.js into Cloudflare and deploy (see SETUP.md).</td></tr>'
     : groups.map((g, i) => {
       if (g.length === 1) return devRow(g[0]);
@@ -315,12 +337,11 @@ function render(d) {
       const open = openGroups.has(g[0].dev);
       return `<tr class="grp"><td><button type="button" class="tog" data-g="${esc(g[0].dev)}" aria-expanded="${open}">${open ? '▾' : '▸'}</button>${nk
         ? `<span class="nick" style="margin-left:0">${esc(nk)}</span>` : `<b>${esc(last.dev.slice(-6))}</b>`}<span class="grpTag">${g.length} IDs</span></td>
-        <td>${esc(last.label || '')}${devDetails(last)}</td><td>${esc(place(last))}</td><td class="n">${fmt(g.reduce((n, r) => n + r.views, 0))}</td>
-        <td class="n" title="At least this many; some may be the same">≥${fmt(Math.max(...g.map(r => r.waters)))}</td><td class="n">${fmt(ips.size)}</td>
-        <td>${when(last.last)}</td><td>${when(g[0].first)}</td></tr>` + (open ? g.map(r => devRow(r, 'sub')).join('') : '');
+        <td>${esc(last.label || '')}${devDetails(last)}</td><td>${esc(place(last))}</td><td>${when(last.last)}</td><td>${when(g[0].first)}</td><td class="n">${fmt(g.reduce((n, r) => n + r.views, 0))}</td>
+        <td class="n" title="At least this many; some may be the same">≥${fmt(Math.max(...g.map(r => r.waters)))}</td><td class="n">${fmt(ips.size)}</td></tr>` + (open ? g.map(r => devRow(r, 'sub')).join('') : '');
     }).join('') || none(8);
   $('top').innerHTML = d.top.map(r => `<tr><td class="name">${water(r)}</td><td class="mute">${kindTag(r.kind)}</td><td class="n">${fmt(r.views)}</td><td class="n">${newWorker ? fmt(r.devs) : '–'}</td><td>${when(r.last)}</td></tr>`).join('') || none(5);
-  $('ips').innerHTML = d.ips.map(r => `<tr><td>${ip(r)}${edit(r.ip)}</td><td>${esc(place(r))}</td><td class="n">${fmt(r.views)}</td><td class="n">${newWorker ? fmt(r.devs) : '–'}</td><td>${when(r.last)}</td></tr>`).join('') || none(5);
+  $('ips').innerHTML = sortRows(d.ips.slice(), 'ips', {views: r => r.views, last: r => r.last}).map(r => `<tr><td>${ip(r)}${edit(r.ip)}</td><td>${esc(place(r))}</td><td>${when(r.last)}</td><td class="n">${fmt(r.views)}</td><td class="n">${newWorker ? fmt(r.devs) : '–'}</td></tr>`).join('') || none(5);
   $('recent').innerHTML = d.recent.map(r => `<tr><td>${when(r.ts)}</td><td class="name">${water(r)}</td><td class="mute">${kindTag(r.kind)}</td><td>${dev(r)}${r.label ? ` <span class="mute">${esc(r.label)}</span>` : ''}</td><td>${ip(r)}</td><td>${esc(place(r))}</td></tr>`).join('') || none(6);
 }
 
