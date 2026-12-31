@@ -201,7 +201,7 @@ tr.sub td:first-child{padding-left:26px}
         </div>
         <p class="mute">It is on by default in the home-screen app; in a browser tab it's only on for devices turned on here,
           so web visitors just use it online. Detailed maps are only saved in full from here. Once on, the lakes and streams
-          pages and all their data (about 12 MB) are saved and kept up to date whenever the device is online.
+          pages and all their data (about 17 MB) are saved and kept up to date whenever the device is online.
           To use it like an app, add mt-lakes.com to the home screen: on iPhone, open it in Safari, tap Share then
           <b>Add to Home Screen</b> (on iPhone it must be on the Home Screen, or Safari may clear the saved copy after
           a week or so unused); on Android, open the browser menu and tap <b>Install app</b> or <b>Add to Home screen</b>.</p>
@@ -555,7 +555,7 @@ $('offOff').onclick = async () => {
   if (!confirm('Turn off offline use on this device? This removes the saved pages, data and maps from it.')) return;
   localStorage.setItem('mtOffline', '0');   // '0', not removed: the home-screen app would turn it back on by default
   const reg = await swReg(); if (reg) await reg.unregister();
-  for (const k of await caches.keys()) if (k === 'maps' || k === 'trails' || k.startsWith('core-')) await caches.delete(k);
+  for (const k of await caches.keys()) if (k === 'maps' || k === 'trails' || k === 'depths' || k.startsWith('core-')) await caches.delete(k);
   offlineStatus();
 };
 $('offMaps').onclick = async () => {

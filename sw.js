@@ -9,13 +9,13 @@
      takes over when the app is next opened from closed, or right away when the "Refresh" button the page shows is
      tapped.
    - Map imagery (tiles*): saved as you look at it, or all at once with "Download detailed maps" on the page. */
-const VERSION = '5f90bc8e8d18';
+const VERSION = '5872497dd0df';
 const CORE = 'core-' + VERSION, MAPS = 'maps';
 const CORE_FILES = [
   '/', '/streams/', '/calculator/', '/manifest.webmanifest',
   '/lakes.json', '/meta.json', '/stocking.json', '/surveys.json',
   '/streams/streams.json', '/streams/meta.json', '/streams/stocking.json', '/streams/surveys.json', '/streams/lines.json', '/streams/gauges.json',
-  '/montana_sat.jpg', '/tiles/index.json', '/tiles2p/index.json', '/tiles3/index.json',
+  '/montana_sat.jpg', '/depths/index.json', '/tiles/index.json', '/tiles2p/index.json', '/tiles3/index.json',
   '/fonts/fonts.css', '/fonts/Barlow-400.woff2', '/fonts/Barlow-500.woff2', '/fonts/Barlow-600.woff2',
   '/fonts/Barlow-700.woff2', '/fonts/Barlow-800.woff2', '/fonts/BarlowSemiCondensed-500.woff2',
   '/fonts/BarlowSemiCondensed-600.woff2', '/fonts/BarlowSemiCondensed-700.woff2',
@@ -61,6 +61,16 @@ async function trailsFile(e) {
   } catch (err) { if (saved) return saved; throw err; }
 }
 
+// Lake depths (2.58): saved as they are looked at, and all of them by the page on devices with offline use on. Their
+// address carries the data version, so a saved copy never goes stale.
+async function depthsFile(e) {
+  const c = await caches.open('depths'), hit = await c.match(e.request);
+  if (hit) return hit;
+  const r = await fetch(e.request);
+  if (r.ok) { const copy = r.clone(); e.waitUntil(c.put(e.request, copy)); }
+  return r;
+}
+
 async function mapsFirst(e) {
   const hit = await caches.match(e.request);
   if (hit) return hit;
@@ -87,6 +97,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.pathname === '/trails.json') e.respondWith(trailsFile(e));
+  else if (/^\/depths\/[\d_]+\.json$/.test(url.pathname)) e.respondWith(depthsFile(e));
   else if (/^\/tiles[^/]*\/[^/]+\.(webp|jpg)$/.test(url.pathname)) e.respondWith(mapsFirst(e));
   else e.respondWith(savedFirst(e, url));
 });
