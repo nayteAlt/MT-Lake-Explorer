@@ -1,0 +1,26 @@
+Montana Lake Explorer (mt-lakes.com): sources and licenses
+
+This is an independent site. It is not affiliated with, endorsed by or run by Montana Fish, Wildlife & Parks
+or any other agency named here.
+
+FISH, STOCKING, SURVEY AND LAKE DEPTH DATA; SURVEY DRAWINGS
+  Montana Fish, Wildlife & Parks (FishMT and FWP map services). Provided "as is" by FWP, without warranty.
+
+HIKING TRAILS (trails.json)
+  USGS National Digital Trails, and (c) OpenStreetMap contributors.
+  trails.json contains information from OpenStreetMap and is made available under the
+  Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+  About OpenStreetMap's license: https://www.openstreetmap.org/copyright
+
+MAP IMAGERY
+  NASA Blue Marble, via NASA Global Imagery Browse Services (GIBS).
+  USDA, USGS The National Map: Orthoimagery.
+
+STREAM LINES AND FLOWS
+  Montana Fish, Wildlife & Parks; U.S. Geological Survey (National Hydrography Dataset, Water Data API).
+
+FONTS (fonts/)
+  Barlow and Barlow Semi Condensed. Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow).
+  SIL Open Font License 1.1: see fonts/OFL.txt
+
+These licenses cover only the items named.
