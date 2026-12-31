@@ -1,6 +1,7 @@
 # Same as on GitHub Pages: browsers may keep a file for 10 minutes before asking again
 /*
   Cache-Control: public, max-age=600
+  X-Content-Type-Options: nosniff
 
 # Keep the workers.dev test address out of search engines
 https://:project.:account.workers.dev/*
