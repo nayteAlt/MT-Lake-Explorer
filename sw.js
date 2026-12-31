@@ -9,7 +9,7 @@
      takes over when the app is next opened from closed, or right away when the "Refresh" button the page shows is
      tapped.
    - Map imagery (tiles*): saved as you look at it, or all at once with "Download detailed maps" on the page. */
-const VERSION = '4e4df6cf1ac1';
+const VERSION = '52b30dea11da';
 const CORE = 'core-' + VERSION, MAPS = 'maps';
 const CORE_FILES = [
   '/', '/streams/', '/calculator/', '/manifest.webmanifest',
@@ -61,7 +61,7 @@ async function trailsFile(e) {
   } catch (err) { if (saved) return saved; throw err; }
 }
 
-// Lake depths (2.58): saved as they are looked at, and all of them by the page on devices with offline use on. Their
+// Lake depths (2.58) and survey drawings (2.63): saved as they are looked at, and all of them by the page on devices with offline use on. Their
 // address carries the data version, so a saved copy never goes stale.
 async function depthsFile(e) {
   const c = await caches.open('depths'), hit = await c.match(e.request);
@@ -97,7 +97,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.pathname === '/trails.json') e.respondWith(trailsFile(e));
-  else if (/^\/depths\/[\d_]+\.json$/.test(url.pathname)) e.respondWith(depthsFile(e));
+  else if (/^\/(depths\/[\d_]+\.json|drawings\/[\w]+\.png)$/.test(url.pathname)) e.respondWith(depthsFile(e));
   else if (/^\/tiles[^/]*\/[^/]+\.(webp|jpg)$/.test(url.pathname)) e.respondWith(mapsFirst(e));
   else e.respondWith(savedFirst(e, url));
 });
