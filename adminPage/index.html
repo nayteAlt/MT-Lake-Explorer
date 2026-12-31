@@ -268,9 +268,9 @@ async function loadLogs() {
   const s = ix.schedule, d = logDue(s, ix.logs[0]?.finished.slice(0, 10) || '');
   logLate = d.late ? `The ${longDate(d.late)} update hasn't finished.` : '';
   logNote(logLate);
-  $('logNext').textContent = `${longDate(d.next)}, ${clock(s.ready)}`;
+  $('logNext').textContent = `${longDate(d.next)}, around ${clock(s.ready)}`;
   const pick = $('logPick'), was = pick.value;
-  pick.innerHTML = ix.logs.map(l => `<option value="${esc(l.id)}">${esc(longDate(l.finished.slice(0, 10), true))}: ${fmt(l.changes)} change${l.changes === 1 ? '' : 's'}</option>`).join('');
+  pick.innerHTML = ix.logs.map(l => `<option value="${esc(l.id)}">${esc(longDate(l.finished.slice(0, 10), true).replace(/^\w+, /, ''))}: ${fmt(l.changes)} change${l.changes === 1 ? '' : 's'}</option>`).join('');
   pick.hidden = !ix.logs.length;
   if (!ix.logs.length) return;
   if (ix.logs.some(l => l.id === was)) pick.value = was;
