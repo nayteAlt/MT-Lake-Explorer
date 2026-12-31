@@ -1,0 +1,7 @@
+// Cloudflare hosting: serves this repo's files as they are (no build step, no server code).
+// "name" must match the Worker's name in the Cloudflare dashboard.
+{
+  "name": "mt-lakes",
+  "compatibility_date": "2026-12-31",
+  "assets": { "directory": "./" }
+}

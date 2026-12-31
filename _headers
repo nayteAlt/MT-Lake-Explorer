@@ -1,0 +1,7 @@
+# Same as on GitHub Pages: browsers may keep a file for 10 minutes before asking again
+/*
+  Cache-Control: public, max-age=600
+
+# Keep the workers.dev test address out of search engines
+https://:project.:account.workers.dev/*
+  X-Robots-Tag: noindex

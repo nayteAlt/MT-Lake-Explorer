@@ -1,0 +1,12 @@
+# Files in this repo that are not part of the website
+.git
+.git/**
+.gitignore
+.assetsignore
+wrangler.jsonc
+.wrangler
+node_modules
+package.json
+package-lock.json
+CNAME
+README.md
