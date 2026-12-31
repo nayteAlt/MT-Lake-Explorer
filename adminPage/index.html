@@ -167,7 +167,7 @@ tr.sub td:first-child{padding-left:26px}
       <section class="wide" id="logs"><h2>FishMT change logs</h2>
         <div class="logHead"><select id="logPick" aria-label="Which update" hidden></select></div>
         <dl class="logDates"><dt>Updated</dt><dd id="logUpdated">–</dd><dt>Previous update</dt><dd id="logPrev">–</dd>
-          <dt>Next update</dt><dd id="logNext">–</dd></dl>
+          <dt>Next Scrape</dt><dd id="logNext">–</dd></dl>
         <p id="logNote" class="err" aria-live="polite" hidden></p>
         <div id="logTables"></div>
         <p class="mute small">New and changed data found by each update of the site. Changes in how FishMT writes dates and
@@ -246,7 +246,7 @@ async function load() {
 const longDate = (iso, year) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US',
   {timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric', ...(year ? {year: 'numeric'} : {})});
 const addDays = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
-const clock = hm => { const [h, m] = hm.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`; };
+const clock = hm => { const [h, m] = hm.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 // Which update is due next, in the schedule's own time zone: {next, today, late}. late = a Sunday whose log should be here but isn't.
 function logDue(s, newest, now = new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone: s.tz, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -268,7 +268,7 @@ async function loadLogs() {
   const s = ix.schedule, d = logDue(s, ix.logs[0]?.finished.slice(0, 10) || '');
   logLate = d.late ? `The ${longDate(d.late)} update hasn't finished.` : '';
   logNote(logLate);
-  $('logNext').textContent = `${longDate(d.next, true)}, around ${clock(s.ready)}`;
+  $('logNext').textContent = `${longDate(d.next)}, ${clock(s.ready)}`;
   const pick = $('logPick'), was = pick.value;
   pick.innerHTML = ix.logs.map(l => `<option value="${esc(l.id)}">${esc(longDate(l.finished.slice(0, 10), true))}: ${fmt(l.changes)} change${l.changes === 1 ? '' : 's'}</option>`).join('');
   pick.hidden = !ix.logs.length;
