@@ -94,8 +94,10 @@ tr.sub td:first-child{padding-left:26px}
 /* FishMT change logs (2.52) */
 .logHead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 10px}
 .logHead select{max-width:100%}
-.logNext{margin:0 0 10px;font-weight:600}
-.logNext.late{color:#ff8a5c}
+.logDates{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:0 0 12px}
+.logDates dt{color:var(--mute)}
+.logDates dd{margin:0;font-weight:600}
+#logNote{margin:0 0 10px}
 #logTables details{border-top:1px solid var(--line)}
 #logTables summary{cursor:pointer;padding:10px 0;font-weight:700;min-height:44px}
 #logTables summary .mute{font-weight:600}
@@ -163,9 +165,10 @@ tr.sub td:first-child{padding-left:26px}
       <section><h2>By IP address</h2><div class="scroll"><table><thead><tr><th>IP</th><th>Place</th><th data-tbl="ips" data-sort="last"><button type="button" class="srt">Last</button></th><th class="n" data-tbl="ips" data-sort="views"><button type="button" class="srt">Views</button></th><th class="n">Devices</th></tr></thead><tbody id="ips"></tbody></table></div></section>
       <section class="wide"><h2>Recent views</h2><div class="scroll"><table><thead><tr><th>When</th><th>Waterbody</th><th></th><th>Device</th><th>IP</th><th>Place</th></tr></thead><tbody id="recent"></tbody></table></div></section>
       <section class="wide" id="logs"><h2>FishMT change logs</h2>
-        <p class="logNext" id="logNext"></p>
         <div class="logHead"><select id="logPick" aria-label="Which update" hidden></select></div>
-        <p id="logInfo" class="mute" aria-live="polite">Loading…</p>
+        <dl class="logDates"><dt>Updated</dt><dd id="logUpdated">–</dd><dt>Previous update</dt><dd id="logPrev">–</dd>
+          <dt>Next update</dt><dd id="logNext">–</dd></dl>
+        <p id="logNote" class="err" aria-live="polite" hidden></p>
         <div id="logTables"></div>
         <p class="mute small">New and changed data found by each update of the site. Changes in how FishMT writes dates and
           numbers are left out.</p></section>
@@ -256,29 +259,32 @@ function logDue(s, newest, now = new Date()) {
   if (next < s.first) next = s.first;
   return {next, today: next === day, late: due >= s.first && newest < due ? due : ''};
 }
+let logLate = '';
+const logNote = t => { $('logNote').textContent = t; $('logNote').hidden = !t; };
 async function loadLogs() {
   let ix;
   try { const r = await fetch('/adminPage/changes/index.json', {cache: 'no-cache'}); if (!r.ok) throw 0; ix = await r.json(); }
-  catch { $('logInfo').textContent = 'Could not load the change logs.'; return; }
+  catch { logNote('Could not load the change logs.'); return; }
   const s = ix.schedule, d = logDue(s, ix.logs[0]?.finished.slice(0, 10) || '');
-  $('logNext').className = 'logNext' + (d.late ? ' late' : '');
-  $('logNext').textContent = (d.late ? `The update of ${longDate(d.late)} has no log yet. It may still be running, or it stopped or was held back. ` : '')
-    + `Next change log: ${d.today ? 'today' : longDate(d.next)}, around ${clock(s.ready)} Montana time (the update starts at ${clock(s.start)}).`;
+  logLate = d.late ? `The ${longDate(d.late)} update hasn't finished.` : '';
+  logNote(logLate);
+  $('logNext').textContent = `${longDate(d.next, true)}, around ${clock(s.ready)}`;
   const pick = $('logPick'), was = pick.value;
   pick.innerHTML = ix.logs.map(l => `<option value="${esc(l.id)}">${esc(longDate(l.finished.slice(0, 10), true))}: ${fmt(l.changes)} change${l.changes === 1 ? '' : 's'}</option>`).join('');
   pick.hidden = !ix.logs.length;
-  if (!ix.logs.length) { $('logInfo').textContent = 'No change logs yet.'; return; }
+  if (!ix.logs.length) return;
   if (ix.logs.some(l => l.id === was)) pick.value = was;
   if (pick.value !== was || !$('logTables').childElementCount) showLog();
 }
 async function showLog() {
   const id = $('logPick').value; let l;
   try { const r = await fetch(`/adminPage/changes/${encodeURIComponent(id)}.json`, {cache: 'no-cache'}); if (!r.ok) throw 0; l = await r.json(); }
-  catch { $('logInfo').textContent = 'Could not load this change log.'; $('logTables').innerHTML = ''; return; }
+  catch { logNote('Could not load this change log.'); $('logTables').innerHTML = ''; return; }
   if ($('logPick').value !== id) return;   // another one was picked meanwhile
   const [day, time] = l.finished.split(' ');
-  $('logInfo').textContent = [`Finished ${longDate(day, true)} at ${clock(time)}. Compared with the data of ${longDate(l.since, true)}.`,
-    ...l.notes, l.failed.length ? `Could not be read, will be tried again next time: ${l.failed.join(', ')}.` : ''].filter(Boolean).join(' ');
+  $('logUpdated').textContent = `${longDate(day, true)}, ${clock(time)}`;
+  $('logPrev').textContent = longDate(l.since, true);
+  logNote([logLate, l.failed.length ? `Not read this time: ${l.failed.join(', ')}.` : ''].filter(Boolean).join(' '));
   const num = h => ['Fish', 'Length (in)', 'Region', 'Survey year', 'Survey days'].includes(h);
   const cls = h => num(h) ? 'n' : h === 'Date' ? 'nw' : /Species with|Before →|Notes/.test(h) ? 'long' : h === 'Name' ? 'name' : '';
   $('logTables').innerHTML = l.tables.map(t => !t.rows.length
