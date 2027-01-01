@@ -9,14 +9,14 @@
      takes over when the app is next opened from closed, or right away when the "Refresh" button the page shows is
      tapped.
    - Map imagery (tiles*): saved as you look at it, or all at once with "Download detailed maps" on the page. */
-const VERSION = '1cb2070e55a0';
+const VERSION = 'd014df5933cc';
 const CORE = 'core-' + VERSION, MAPS = 'maps';
 const CORE_FILES = [
   '/', '/streams/', '/calculator/', '/manifest.webmanifest',
   '/lakes.json', '/meta.json', '/stocking.json', '/surveys.json',
   '/streams/streams.json', '/streams/meta.json', '/streams/stocking.json', '/streams/surveys.json', '/streams/lines.json', '/streams/gauges.json',
   '/montana_sat.jpg', '/depths/index.json', '/tiles/index.json', '/tiles2p/index.json', '/tiles3/index.json',
-  '/LICENSES.txt', '/fonts/OFL.txt', '/fonts/fonts.css', '/fonts/Barlow-400.woff2', '/fonts/Barlow-500.woff2', '/fonts/Barlow-600.woff2',
+  '/fonts/OFL.txt', '/fonts/fonts.css', '/fonts/Barlow-400.woff2', '/fonts/Barlow-500.woff2', '/fonts/Barlow-600.woff2',
   '/fonts/Barlow-700.woff2', '/fonts/Barlow-800.woff2', '/fonts/BarlowSemiCondensed-500.woff2',
   '/fonts/BarlowSemiCondensed-600.woff2', '/fonts/BarlowSemiCondensed-700.woff2',
   '/favicon.ico', '/favicon-32.png', '/icon-192.png', '/apple-touch-icon.png', '/app-icon-192.png', '/app-icon-512.png',
