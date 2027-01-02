@@ -52,7 +52,7 @@ function topoStep(list, p, W, H, fine) {
       }
     }
   }
-  const room = W * H / Math.max(len, 1), pick = r => fine && r >= 38 ? 1 : r >= 14 ? 5 : r >= 7 ? 10 : 25;   // in steps of 40 ft
+  const room = W * H / Math.max(len, 1), pick = r => fine && r >= 38 ? 1 : r >= 16 ? 5 : r >= 9 ? 10 : 25;   // in steps of 40 ft
   if (pick(room * 1.15) !== step && pick(room / 1.15) !== step) step = pick(room);   // right at a limit: no switching back and forth
   if (!fine && step === 1) step = 5;
   return [step, room];
@@ -64,25 +64,37 @@ function paintTopo(g, p, W, H) {
     const ready = list.filter(([f]) => f.d); if (!ready.length) { list = topoSquares(p, W, H, false); fine = false; }
   }
   const [every, room] = topoStep(list, p, W, H, fine);
-  const big = every === 1 ? 5 : every === 10 ? 50 : 25;   // thick lines: every 200 ft close in, 1,000 ft (or 2,000) further out
-  const gap = Math.max(.7, Math.min(1.2, 9000 / p.sc));
+  const big = every === 1 ? 5 : every === 5 ? 25 : every;   // thick lines: every 200 ft close in, then 1,000 ft; further out all lines are alike (2.77)
+  const gap = 3;   // px between two points: fewer, with curves through them, look smoother than every little corner (2.77)
   for (const [f, lo, la] of list) if (f.d) {
     const x0 = p.x(lo), y0 = p.y(la), kx = (p.x(lo + 1) - x0) * 2e-5, ky = (p.y(la + 1) - y0) * 2e-5;
     for (const l of f.d) {
       const main = l.lev % big === 0; if (l.lev % every) continue;
       if (x0 + l.e * kx < 0 || x0 + l.w * kx > W || y0 + l.s * ky < 0 || y0 + l.n * ky > H) continue;
-      const a = l.a, path = main ? thick : thin; let px = x0 + a[0] * kx, py = y0 + a[1] * ky, long = 0; path.moveTo(px, py);
+      const a = l.a, path = main ? thick : thin; let px = x0 + a[0] * kx, py = y0 + a[1] * ky, long = 0;
+      const loop = a.length > 6 && a[0] === a[a.length - 2] && a[1] === a[a.length - 1], q = [px, py];
+      if (loop && every > 1 && (l.e - l.w) * kx + (l.n - l.s) * -ky < 16) continue;   // specks
       for (let i = 2; i < a.length; i += 2) {
         const x = x0 + a[i] * kx, y = y0 + a[i + 1] * ky, d = Math.abs(x - px) + Math.abs(y - py);
         if (i < a.length - 2 && d < gap) continue;
-        path.lineTo(x, y); px = x; py = y; long += d;
+        q.push(x, y); px = x; py = y; long += d;
+      }
+      const n = q.length; if (loop && n > 6) {   // round and round: no corner where it starts
+        q.length = n - 2; const at = i => q[i % (n - 2)];
+        path.moveTo((q[0] + q[2]) / 2, (q[1] + q[3]) / 2);
+        for (let i = 2; i < n; i += 2) path.quadraticCurveTo(at(i), at(i + 1), (at(i) + at(i + 2)) / 2, (at(i + 1) + at(i + 3)) / 2);
+        path.closePath();
+      } else {
+        path.moveTo(q[0], q[1]);
+        for (let i = 2; i < n - 2; i += 2) path.quadraticCurveTo(q[i], q[i + 1], (q[i] + q[i + 2]) / 2, (q[i + 1] + q[i + 3]) / 2);
+        path.lineTo(q[n - 2], q[n - 1]);
       }
       if (long > 170 && (main || (every > 1 && room * every / 5 > 24))) names.push([l, x0, y0, kx, ky, main ? long + 1e6 : long]);   // (flat land has few thick lines)
     }
   }
   const z = Math.max(0, Math.min(1, Math.log2(p.sc / FINE) / 3));
   g.lineJoin = 'round'; g.lineCap = 'butt';
-  g.lineWidth = .7 + .3 * z; g.strokeStyle = `rgba(255,222,186,${.42 + .2 * z})`; g.stroke(thin);
+  g.lineWidth = .9 + .2 * z; g.strokeStyle = `rgba(255,214,168,${.6 + .1 * z})`; g.stroke(thin);
   g.lineWidth = 2.2 + .8 * z; g.strokeStyle = 'rgba(50,26,8,.35)'; g.stroke(thick);
   g.lineWidth = 1 + .5 * z; g.strokeStyle = `rgba(255,205,150,${every > 1 && !fine ? .8 : .9})`; g.stroke(thick);
   // heights, written along the thick lines where they run fairly straight; the longest lines first, and never close together
