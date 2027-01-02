@@ -37,7 +37,7 @@ function topoSquares(p, W, H, fine) {   // the squares in view: [[file, west, so
   }
   return out;
 }
-/* How many feet between lines (2.76): as few lines as keep them about 14 px apart on average in this picture, so steep mountains start with a line
+/* How many feet between lines (2.76): as few lines as keep them about 8 px apart or more on average in this picture, so steep mountains start with a line
    every 1,000 or 400 ft and get the rest further in, while flat land shows every line early. */
 function topoStep(list, p, W, H, fine) {
   let len = 0;
@@ -52,7 +52,7 @@ function topoStep(list, p, W, H, fine) {
       }
     }
   }
-  const room = W * H / Math.max(len, 1), pick = r => fine && r >= 38 ? 1 : r >= 16 ? 5 : r >= 9 ? 10 : 25;   // in steps of 40 ft
+  const room = W * H / Math.max(len, 1), pick = r => fine && r >= 38 ? 1 : r >= 13 ? 5 : r >= 3.8 ? 10 : 25;   // in steps of 40 ft
   if (pick(room * 1.15) !== step && pick(room / 1.15) !== step) step = pick(room);   // right at a limit: no switching back and forth
   if (!fine && step === 1) step = 5;
   return [step, room];
@@ -96,9 +96,10 @@ function paintTopo(g, p, W, H) {
   g.lineJoin = 'round'; g.lineCap = 'butt';
   g.lineWidth = .9 + .2 * z; g.strokeStyle = `rgba(255,214,168,${.6 + .1 * z})`; g.stroke(thin);
   g.lineWidth = 2.2 + .8 * z; g.strokeStyle = 'rgba(50,26,8,.35)'; g.stroke(thick);
-  g.lineWidth = 1 + .5 * z; g.strokeStyle = `rgba(255,205,150,${every > 1 && !fine ? .8 : .9})`; g.stroke(thick);
+  if (every === 10) g.lineWidth = .9; else g.lineWidth = 1 + .5 * z;
+  g.strokeStyle = `rgba(255,205,150,${every === 10 ? .75 : every > 1 && !fine ? .8 : .9})`; g.stroke(thick);
   // heights, written along the thick lines where they run fairly straight; the longest lines first, and never close together
-  const fs = 11, used = []; names.sort((a, b) => b[5] - a[5]);
+  const fs = p.small ? 10 : 11, used = []; names.sort((a, b) => b[5] - a[5]);
   g.font = `600 ${fs}px "Barlow Semi Condensed",Barlow,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3;
   g.strokeStyle = 'rgba(50,26,8,.8)'; g.fillStyle = '#ffe3c2';
   for (const [l, x0, y0, kx, ky] of names) {
@@ -126,7 +127,7 @@ function paint(m) {
   const w = Math.round(m.W * m.dpr), h = Math.round(m.H * m.dpr);
   const c = WORKER ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), {width: w, height: h});
   const g = c.getContext('2d', {willReadFrequently: true}), kx = m.W / (m.e - m.w), ky = m.H / (m.n - m.s); g.scale(m.dpr, m.dpr);
-  paintTopo(g, {x: v => (v - m.w) * kx, y: v => (m.n - v) * ky, lon: x => m.w + x / kx, lat: y => m.n - y / ky, sc: m.sc}, m.W, m.H);
+  paintTopo(g, {x: v => (v - m.w) * kx, y: v => (m.n - v) * ky, lon: x => m.w + x / kx, lat: y => m.n - y / ky, sc: m.sc, small: m.small}, m.W, m.H);
   while (files.size > 90) files.delete(files.keys().next().value);   // keep memory bounded
   const pic = WORKER ? c.transferToImageBitmap() : c;
   reply({pic, w: m.w, e: m.e, s: m.s, n: m.n, sc: m.sc, id: m.id}, WORKER ? [pic] : undefined);
