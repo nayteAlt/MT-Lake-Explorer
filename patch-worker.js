@@ -44,7 +44,26 @@ async function run() {
   }
   running = false;
 }
-function patchCut(m) { ROOT = m.root; V = m.v; jobs.push(...m.list); if (jobs.length > 3000) reply({bad: jobs.splice(0, jobs.length - 3000).map(x => x[0])}); run(); }
+/* Squares of the map's imagery (2.82): {root, squares: [[file, [[name, [x, y, w, h] or null for all of it, how big (1 = as it is)], ...]], ...]} gives {squares: [[name, picture], ...]} for
+   each file, or {bad: [names]}. The newest wish first. Only in a worker. */
+let wants = [], cutting = false, last = [];
+async function squares() {
+  if (cutting) return; cutting = true;
+  while (wants.length) {
+    let k = wants.length - 1; for (let i = k; i >= 0; i--) if (wants[i][0].startsWith('tiles/')) { k = i; break; }   // the wide ones first: quick, and they cover the most
+    const [file, list] = wants.splice(k, 1)[0];
+    try {
+      let im = last.find(x => x[0] === file)?.[1];
+      if (!im) { const r = await fetch(ROOT + file); if (!r.ok) throw 0; im = await createImageBitmap(await r.blob()); last.push([file, im]); if (last.length > 2) last.shift()[1].close(); }
+      const got = []; for (const [id, c, part] of list) { const b = c || [0, 0, im.width, im.height]; got.push([id, await createImageBitmap(im, ...b, part < 1 ? {resizeWidth: Math.round(b[2] * part), resizeHeight: Math.round(b[3] * part), resizeQuality: 'high'} : {}), null, part]); }
+      postMessage({squares: got}, got.map(x => x[1]));
+    } catch { postMessage({bad: list.map(x => x[0])}); }
+  }
+  cutting = false; setTimeout(() => { if (!cutting && !wants.length) { for (const x of last) x[1].close(); last = []; } }, 4000);   // give the memory back
+}
+function patchCut(m) {
+  if (m.squares) { ROOT = m.root; wants.push(...m.squares); squares(); return; }
+  ROOT = m.root; V = m.v; jobs.push(...m.list); if (jobs.length > 3000) reply({bad: jobs.splice(0, jobs.length - 3000).map(x => x[0])}); run(); }
 if (WORKER) { reply = (m, t) => postMessage(m, t); onmessage = e => patchCut(e.data); }
 else window.patchCut = (m, cb) => { reply = cb; patchCut(m); };
 })();
