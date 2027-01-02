@@ -9,7 +9,7 @@
      takes over when the app is next opened from closed, or right away when the "Refresh" button the page shows is
      tapped.
    - Map imagery (tiles*): saved as you look at it, or all at once with "Download detailed maps" on the page. */
-const VERSION = '7208bb7b0b35';
+const VERSION = '59c94a1fdbd4';
 const CORE = 'core-' + VERSION, MAPS = 'maps';
 const CORE_FILES = [
   '/', '/streams/', '/calculator/', '/manifest.webmanifest',
@@ -71,6 +71,18 @@ async function depthsFile(e) {
   return r;
 }
 
+// Topo lines (2.73, members only): each square is saved as it is looked at (its address carries the version). The list of
+// squares comes from the internet when there is some, else the saved one.
+async function topoFile(e, url) {
+  const c = await caches.open('topo'), list = url.pathname === '/topo/index.json';
+  if (!list) { const hit = await c.match(e.request); if (hit) return hit; }
+  try {
+    const r = await fetch(e.request);
+    if (r.ok) { const copy = r.clone(); e.waitUntil(c.put(list ? '/topo/index.json' : e.request, copy)); }
+    return r;
+  } catch (err) { const hit = list && await c.match('/topo/index.json'); if (hit) return hit; throw err; }
+}
+
 async function mapsFirst(e) {
   const hit = await caches.match(e.request);
   if (hit) return hit;
@@ -98,6 +110,7 @@ self.addEventListener('fetch', e => {
   }
   if (url.pathname === '/trails.json') e.respondWith(trailsFile(e));
   else if (/^\/(depths\/[\d_]+\.json|drawings\/[\w]+\.png)$/.test(url.pathname)) e.respondWith(depthsFile(e));
+  else if (/^\/topo\/(index\.json|c?[\d_-]+\.bin)$/.test(url.pathname)) e.respondWith(topoFile(e, url));
   else if (/^\/tiles[^/]*\/[^/]+\.(webp|jpg)$/.test(url.pathname)) e.respondWith(mapsFirst(e));
   else e.respondWith(savedFirst(e, url));
 });
