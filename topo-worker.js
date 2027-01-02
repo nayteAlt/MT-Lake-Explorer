@@ -1,12 +1,12 @@
 /* Draws the topo lines (members only) away from the page, so that moving the map never waits for them (2.74). The page sends which part of
-   the map it wants (see drawTopo in index.html) and gets a picture back; when more squares have arrived, the same part comes again, fuller.
+   the map it wants (see topoNeed in index.html) and gets a picture back; when more squares have arrived, the same part comes again, fuller.
    Runs as a worker; on browsers that can't draw in one, the page loads this file as a script and calls topoDraw itself.
    The squares (fetch_topo.py): zoomed out, topo/c<w>_<s>.bin (1/2 degree, a line every 200 ft); closer in, topo/<w>_<s>.bin (1/8 degree, every
    40 ft). Each line is its height / 40, its number of points, then steps in 2e-5 degrees from the square's southwest corner, as numbers of 7 bits
    a byte. */
 (() => {
 const WORKER = typeof document === 'undefined';
-const files = new Map(); let TOPO = null, indexP = null, FINE = 5600, ROOT = '', last = null, again = 0, reply = () => {};
+const files = new Map(); let step = 0, TOPO = null, indexP = null, FINE = 5600, ROOT = '', last = null, again = 0, reply = () => {};
 const fail = () => reply({fail: true});
 function topoRead(buf) {   // [{lev, a: [x, y, ...]}, ...] plus the box around each line
   const b = new Uint8Array(buf), out = []; let i = 0;
@@ -37,18 +37,39 @@ function topoSquares(p, W, H, fine) {   // the squares in view: [[file, west, so
   }
   return out;
 }
+/* How many feet between lines (2.76): as few lines as keep them about 14 px apart on average in this picture, so steep mountains start with a line
+   every 1,000 or 400 ft and get the rest further in, while flat land shows every line early. */
+function topoStep(list, p, W, H, fine) {
+  let len = 0;
+  for (const [f, lo, la] of list) if (f.d) {
+    const x0 = p.x(lo), y0 = p.y(la), kx = (p.x(lo + 1) - x0) * 2e-5, ky = (p.y(la + 1) - y0) * 2e-5;
+    for (const l of f.d) {
+      if (l.lev % 5 || x0 + l.e * kx < 0 || x0 + l.w * kx > W || y0 + l.s * ky < 0 || y0 + l.n * ky > H) continue;
+      const a = l.a; let px = x0 + a[0] * kx, py = y0 + a[1] * ky;
+      for (let i = 2; i < a.length; i += 2) {
+        const x = x0 + a[i] * kx, y = y0 + a[i + 1] * ky;
+        if (x > 0 && y > 0 && x < W && y < H) len += Math.hypot(x - px, y - py); px = x; py = y;
+      }
+    }
+  }
+  const room = W * H / Math.max(len, 1), pick = r => fine && r >= 38 ? 1 : r >= 14 ? 5 : r >= 7 ? 10 : 25;   // in steps of 40 ft
+  if (pick(room * 1.15) !== step && pick(room / 1.15) !== step) step = pick(room);   // right at a limit: no switching back and forth
+  if (!fine && step === 1) step = 5;
+  return [step, room];
+}
 function paintTopo(g, p, W, H) {
-  const fine = p.sc >= FINE, thin = new Path2D(), thick = new Path2D(), names = [];
+  let fine = p.sc >= FINE; const thin = new Path2D(), thick = new Path2D(), names = [];
   let list = topoSquares(p, W, H, fine);
   if (fine && list.some(([f]) => !f.d)) {   // until the close-up lines are here, the simple ones stand in where there are none yet
-    const ready = list.filter(([f]) => f.d); if (!ready.length) list = topoSquares(p, W, H, false);
+    const ready = list.filter(([f]) => f.d); if (!ready.length) { list = topoSquares(p, W, H, false); fine = false; }
   }
-  const big = p.sc >= FINE / 2 ? 5 : 25, mid = p.sc < FINE / 2;   // thick lines: every 200 ft, or 1,000 ft far out
+  const [every, room] = topoStep(list, p, W, H, fine);
+  const big = every === 1 ? 5 : every === 10 ? 50 : 25;   // thick lines: every 200 ft close in, 1,000 ft (or 2,000) further out
   const gap = Math.max(.7, Math.min(1.2, 9000 / p.sc));
   for (const [f, lo, la] of list) if (f.d) {
     const x0 = p.x(lo), y0 = p.y(la), kx = (p.x(lo + 1) - x0) * 2e-5, ky = (p.y(la + 1) - y0) * 2e-5;
     for (const l of f.d) {
-      const main = l.lev % big === 0; if (mid && !main) continue;
+      const main = l.lev % big === 0; if (l.lev % every) continue;
       if (x0 + l.e * kx < 0 || x0 + l.w * kx > W || y0 + l.s * ky < 0 || y0 + l.n * ky > H) continue;
       const a = l.a, path = main ? thick : thin; let px = x0 + a[0] * kx, py = y0 + a[1] * ky, long = 0; path.moveTo(px, py);
       for (let i = 2; i < a.length; i += 2) {
@@ -56,14 +77,14 @@ function paintTopo(g, p, W, H) {
         if (i < a.length - 2 && d < gap) continue;
         path.lineTo(x, y); px = x; py = y; long += d;
       }
-      if (main && long > 170) names.push([l, x0, y0, kx, ky, long]);
+      if (long > 170 && (main || (every > 1 && room * every / 5 > 24))) names.push([l, x0, y0, kx, ky, main ? long + 1e6 : long]);   // (flat land has few thick lines)
     }
   }
   const z = Math.max(0, Math.min(1, Math.log2(p.sc / FINE) / 3));
   g.lineJoin = 'round'; g.lineCap = 'butt';
   g.lineWidth = .7 + .3 * z; g.strokeStyle = `rgba(255,222,186,${.42 + .2 * z})`; g.stroke(thin);
   g.lineWidth = 2.2 + .8 * z; g.strokeStyle = 'rgba(50,26,8,.35)'; g.stroke(thick);
-  g.lineWidth = 1 + .5 * z; g.strokeStyle = `rgba(255,205,150,${fine || mid ? .9 : .68})`; g.stroke(thick);
+  g.lineWidth = 1 + .5 * z; g.strokeStyle = `rgba(255,205,150,${every > 1 && !fine ? .8 : .9})`; g.stroke(thick);
   // heights, written along the thick lines where they run fairly straight; the longest lines first, and never close together
   const fs = 11, used = []; names.sort((a, b) => b[5] - a[5]);
   g.font = `600 ${fs}px "Barlow Semi Condensed",Barlow,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3;
@@ -78,7 +99,7 @@ function paintTopo(g, p, W, H) {
       if (i) since += Math.hypot((a[2 * i] - a[2 * i - 2]) * kx, (a[2 * i + 1] - a[2 * i - 1]) * ky);
       if (since < 90 || d < half * 2 || d < go * .96) continue;
       const q = half / d, x = x1 + (x2 - x1) * q, y = y1 + (y2 - y1) * q;
-      if (x < 0 || y < 0 || x > W || y > H || used.some(([u, v]) => Math.abs(u - x) < 75 && Math.abs(v - y) < 75)) continue;
+      if (x < 0 || y < 0 || x > W || y > H || used.some(([u, v]) => Math.abs(u - x) < 90 && Math.abs(v - y) < 90)) continue;
       used.push([x, y]); since = -260;
       let r = Math.atan2(y2 - y1, x2 - x1); if (r > Math.PI / 2) r -= Math.PI; else if (r < -Math.PI / 2) r += Math.PI;
       g.save(); g.translate(x, y); g.rotate(r); g.strokeText(text, 0, 0); g.fillText(text, 0, 0); g.restore();
@@ -92,7 +113,7 @@ function paint(m) {
   if (left > 0 && need.some(([f]) => !f.d && !f.bad)) { again ||= setTimeout(() => { again = 0; if (last) paint(last); }, left + 5); return; }
   const w = Math.round(m.W * m.dpr), h = Math.round(m.H * m.dpr);
   const c = WORKER ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), {width: w, height: h});
-  const g = c.getContext('2d'), kx = m.W / (m.e - m.w), ky = m.H / (m.n - m.s); g.scale(m.dpr, m.dpr);
+  const g = c.getContext('2d', {willReadFrequently: true}), kx = m.W / (m.e - m.w), ky = m.H / (m.n - m.s); g.scale(m.dpr, m.dpr);
   paintTopo(g, {x: v => (v - m.w) * kx, y: v => (m.n - v) * ky, lon: x => m.w + x / kx, lat: y => m.n - y / ky, sc: m.sc}, m.W, m.H);
   while (files.size > 90) files.delete(files.keys().next().value);   // keep memory bounded
   const pic = WORKER ? c.transferToImageBitmap() : c;
