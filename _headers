@@ -6,3 +6,21 @@
 # Keep the workers.dev test address out of search engines
 https://:project.:account.workers.dev/*
   X-Robots-Tag: noindex
+
+# Map images and fonts change very rarely: keep them longer, so the map appears at once on the next visit (2027-01-02).
+# A new set of images can take a week to reach everyone unless its address changes (?v=).
+/fonts/*.woff2
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000
+/tiles/*.jpg
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
+/tiles2p/*.webp
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
+/tiles3/*.webp
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
+/montana_sat.jpg
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
