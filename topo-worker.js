@@ -127,6 +127,7 @@ function paint(m) {
   const w = Math.round(m.W * m.dpr), h = Math.round(m.H * m.dpr);
   const c = WORKER ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), {width: w, height: h});
   const g = c.getContext('2d', {willReadFrequently: true}), kx = m.W / (m.e - m.w), ky = m.H / (m.n - m.s); g.scale(m.dpr, m.dpr);
+  if (m.cut) { const b = new Path2D(); m.cut.forEach(([x, y], i) => b[i ? 'lineTo' : 'moveTo'](x, y)); g.clip(b); }   // only inside Montana
   paintTopo(g, {x: v => (v - m.w) * kx, y: v => (m.n - v) * ky, lon: x => m.w + x / kx, lat: y => m.n - y / ky, sc: m.sc, small: m.small}, m.W, m.H);
   while (files.size > 90) files.delete(files.keys().next().value);   // keep memory bounded
   const pic = WORKER ? c.transferToImageBitmap() : c;
